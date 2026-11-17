@@ -7,9 +7,11 @@
        iOS ignores it, which is what the visual-viewport insets in
        lib/viewport.js are for. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
-  <title>MemoryBeat</title>
-  <meta name="description" content="Hear a clip. Name the song before anyone else. The faster you are, the more you score." />
+  <title>MemoryBeat — Name That Song, Multiplayer Music Quiz</title>
+  <meta name="description" content="A free multiplayer name-that-tune game. Hear a 30-second clip and type the song title before your friends do. Play solo, create a room and share the link, or take on the daily challenge." />
   <meta name="theme-color" content="#111014" />
+  <!-- canonical, Open Graph and structured data, filled in per page by server/seo.js -->
+  <!-- seo -->
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,6 +24,13 @@
 </head>
 <body>
   <div id="root"></div>
+  <noscript>
+    <h1>MemoryBeat</h1>
+    <p>A multiplayer name-that-tune game: hear a 30-second clip and type the song
+      title before anyone else. The faster you guess, the more you score. Play
+      solo, invite friends to a room, or take on the daily five-song challenge.</p>
+    <p>MemoryBeat needs JavaScript to play.</p>
+  </noscript>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

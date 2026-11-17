@@ -384,5 +384,6 @@ module.exports = {
   userFromSocket,
   attachUser,
   avatarUrl,
+  origin,
   SESSION_COOKIE
 };

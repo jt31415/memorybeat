@@ -15,6 +15,7 @@ const { LEVELS, DEFAULT_DIFFICULTY } = require('./difficulty');
 const playlists = require('./playlists');
 const auth = require('./auth');
 const daily = require('./daily');
+const seo = require('./seo');
 
 const PORT = process.env.PORT || 3000;
 // The React client, built by `npm run build` (see client/vite.config.mjs). In
@@ -34,6 +35,7 @@ app.use(express.json({ limit: '4kb' }));
 app.use(auth.attachUser);
 
 auth.mount(app);
+seo.mount(app);
 
 app.get('/api/packs', (_req, res) => res.json(packSummaries()));
 
@@ -321,16 +323,25 @@ app.get('/api/room/:code', (req, res) => {
 
 /**
  * The app's pages: the front door, the daily, and a shareable room link
- * (/r/ABCD). All three are the same single page, which reads the path itself.
+ * (/r/ABCD). All three are the same single page, which reads the path itself;
+ * the server only fills in each one's title and meta tags (see seo.js).
  */
-function sendClient(_req, res) {
-  res.sendFile(CLIENT_INDEX, (err) => {
-    if (err) {
-      res.status(503).type('text').send('The client has not been built. Run `npm run build`.');
+function sendClient(pageName) {
+  return (req, res) => {
+    let html;
+    try {
+      html = seo.renderPage(CLIENT_INDEX, pageName, req);
+    } catch {
+      return res.status(503).type('text').send('The client has not been built. Run `npm run build`.');
     }
-  });
+    // Rooms come and go with their games, so keep them out of search results.
+    if (pageName === 'room') res.setHeader('X-Robots-Tag', 'noindex');
+    res.type('html').send(html);
+  };
 }
-app.get(['/', '/daily', '/r/:code'], sendClient);
+app.get('/', sendClient('home'));
+app.get('/daily', sendClient('daily'));
+app.get('/r/:code', sendClient('room'));
 
 /**
  * Audio proxy. The token is minted per round, so the client never learns the

@@ -15,3 +15,4 @@ deploy.env
 
 # Built client (npm run build).
 client/dist/
+.claude/
