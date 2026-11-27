@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { Wordmark, DiscordAvatar, Avatar } from '../components/common.jsx';
-import { BeamedNotes, EighthNote } from '../components/glyphs.jsx';
 import { playerId, savedName, saveName, savePassword } from '../lib/storage.js';
 import { countdown, num, readCode } from '../lib/format.js';
 import { useDaily, useNow, signOut } from '../lib/useDaily.js';
 import { PLAYER_HUES } from '../lib/hues.js';
+import { DownIcon, PlusIcon } from '../components/glyphs.jsx';
+// Shared with server/seo.js, which turns it into FAQPage structured data.
+import FAQ from '../../../shared/faq.json';
+
+const SOURCE_URL = 'https://github.com/jt31415/memorybeat';
 
 /*
  * The front door: a name, then one tap to whichever way you want to play.
@@ -15,14 +19,25 @@ import { PLAYER_HUES } from '../lib/hues.js';
  * watching -- choosing songs before anyone has joined is the wrong moment. So
  * a room is created with a default pack (see packs.defaultSelection) and
  * changed from the lobby.
+ *
+ * Below the fold is the FAQ, which is also most of what a search engine
+ * gets to read on this page.
  */
 
-/* The decoration: a few big notes in the empty corners, never behind text. */
-const NOTES = [
-  { Glyph: BeamedNotes, className: 'note-a' },
-  { Glyph: EighthNote, className: 'note-b' },
-  { Glyph: EighthNote, className: 'note-c' }
-];
+/* The decoration: the logo's meter blown up into a dim spectrum along the
+   bottom of the page -- two humps, a little ragged, each bar breathing on its
+   own clock. Fixed numbers, so it is the same skyline on every visit. */
+const SPECTRUM = Array.from({ length: 56 }, (_, i) => {
+  const t = i / 55;
+  const hump = (c, w) => Math.exp(-(((t - c) / w) ** 2));
+  const jitter = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+  const h = 14 + 64 * (0.6 * hump(0.2, 0.17) + 0.45 * hump(0.74, 0.2)) + 12 * jitter;
+  return {
+    '--h': `${Math.max(6, Math.min(94, h)).toFixed(1)}%`,
+    '--d': `${(-(i * 0.73) % 3).toFixed(2)}s`,
+    '--t': `${(2.6 + (i % 5) * 0.4).toFixed(1)}s`
+  };
+});
 
 export default function Home() {
   const { data } = useDaily();
@@ -120,140 +135,170 @@ export default function Home() {
 
   return (
     <div className="home">
-      {NOTES.map(({ Glyph, className }) => <Glyph key={className} className={`home-note ${className}`} />)}
-
-      <header className="home-top">
-        {available && (data.user ? (
-          <div className="whoami">
-            <DiscordAvatar src={data.user.avatar} size={30} />
-            <span className="whoami-name">{data.user.name}</span>
-            <button type="button" className="btn-quiet small" onClick={signOut}>Sign out</button>
-          </div>
-        ) : (
-          <a className="btn btn-discord" href={`/auth/discord?returnTo=${encodeURIComponent('/')}`}>
-            Sign in with Discord
-          </a>
-        ))}
-      </header>
-
-      <main className="home-main">
-        <h1 className="home-title"><Wordmark href={null} bars={5} className="live" /></h1>
-        <p className="home-tagline">Hear a clip. Name the song before anyone else.</p>
-
-        <div className="field home-name">
-          <label htmlFor="nick">Your name</label>
-          <input
-            id="nick"
-            ref={nameRef}
-            type="text"
-            maxLength={16}
-            placeholder="DJ Anon"
-            autoComplete="off"
-            value={name}
-            onChange={(e) => { setName(e.target.value); setError({ where: '', text: '' }); }}
-            onKeyDown={onNameKey}
-          />
+      <div className="home-hero">
+        <div className="home-spectrum" aria-hidden="true">
+          {SPECTRUM.map((style, i) => <i key={i} style={style} />)}
         </div>
 
-        <div className="home-modes">
-          <a className="mode-btn tone-tangerine" href="/daily">
-            <span className="mode-btn-title">Daily challenge</span>
-            <span className="mode-btn-sub">
-              {!data ? ' ' : !available ? 'Needs Discord sign-in'
-                : data.played ? `You scored ${num(data.played.score)} · #${data.played.rank}`
-                  : <>{data.rounds} songs · <span className="mono">{countdown(data.resetsAt, now)}</span> left</>}
-            </span>
-          </a>
-          <button type="button" className="mode-btn tone-butter" onClick={playSolo} disabled={busy === 'solo'}>
-            <span className="mode-btn-title">{busy === 'solo' ? 'Starting…' : 'Play solo'}</span>
-            <span className="mode-btn-sub">Beat your best score</span>
-          </button>
-        </div>
-        {error.where === 'solo' && <p className="error" role="alert">{error.text}</p>}
-
-        <section className="friends" aria-labelledby="friends-label">
-          <div className="friends-head">
-            <h2 id="friends-label" className="field-label">Play with friends</h2>
-            <button
-              type="button"
-              className="link-btn"
-              aria-expanded={options}
-              onClick={() => setOptions((o) => !o)}
-            >
-              Room options
-            </button>
-          </div>
-          <div className="friends-panel">
-            <button type="button" className="btn btn-lg tone-aqua friends-create" onClick={create} disabled={busy === 'friends'}>
-              {busy === 'friends' ? 'Creating…' : 'Create room'}
-            </button>
-            <span className="friends-or">or</span>
-            <div className="friends-join">
-              <input
-                ref={codeRef}
-                className="code-input"
-                type="text"
-                aria-label="Room code"
-                placeholder="CODE"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck="false"
-                value={code}
-                onChange={onCode}
-                onKeyDown={(e) => { if (e.key === 'Enter') join(); }}
-              />
-              <button type="button" className="btn btn-lg tone-rose" onClick={join}>Join</button>
+        <header className="home-top">
+          {available && (data.user ? (
+            <div className="whoami">
+              <DiscordAvatar src={data.user.avatar} size={30} />
+              <span className="whoami-name">{data.user.name}</span>
+              <button type="button" className="btn-quiet small" onClick={signOut}>Sign out</button>
             </div>
-          </div>
-          {options && (
-            <div className="friends-options">
-              <label className="field">
-                <span>Max players</span>
-                <input type="number" min="2" max="20" value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>Password <em>(optional)</em></span>
-                <input
-                  type="password"
-                  maxLength={40}
-                  placeholder="none"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </label>
-            </div>
-          )}
-          {error.where === 'friends' && <p className="error" role="alert">{error.text}</p>}
-        </section>
-      </main>
-
-      {available && (
-        <aside className="home-board" aria-labelledby="home-board-title">
-          <div className="home-board-head">
-            <h2 id="home-board-title">Today's daily</h2>
-          </div>
-          {today.length ? (
-            <ol className="mini-board">
-              {today.slice(0, 5).map((entry, i) => (
-                <li key={entry.id} className={data.user && entry.id === data.user.id ? 'me' : ''}>
-                  <span className={`rank rank-${i + 1}`}>{i + 1}</span>
-                  {entry.avatar
-                    ? <DiscordAvatar src={entry.avatar} size={24} />
-                    : <Avatar name={entry.name} color={PLAYER_HUES[i]} size={24} label={false} />}
-                  <span className="who">{entry.name}</span>
-                  <span className="score">{num(entry.score)}</span>
-                </li>
-              ))}
-            </ol>
           ) : (
-            <p className="hint">Nobody has finished today's challenge yet. Be first.</p>
-          )}
-          <a className="link" href="/daily">See the full board</a>
-        </aside>
-      )}
+            <a className="btn btn-discord" href={`/auth/discord?returnTo=${encodeURIComponent('/')}`}>
+              Sign in with Discord
+            </a>
+          ))}
+        </header>
 
-      <footer className="credits">Made by Nisc_ and jt314</footer>
+        <main className="home-main">
+          <h1 className="home-title"><Wordmark href={null} bars={5} className="live" /></h1>
+          <p className="home-tagline">Hear a clip. Name the song before anyone else.</p>
+
+          <div className="field home-name">
+            <label htmlFor="nick">Your name</label>
+            <input
+              id="nick"
+              ref={nameRef}
+              type="text"
+              maxLength={16}
+              placeholder="DJ Anon"
+              autoComplete="off"
+              value={name}
+              onChange={(e) => { setName(e.target.value); setError({ where: '', text: '' }); }}
+              onKeyDown={onNameKey}
+            />
+          </div>
+
+          <div className="home-modes">
+            <a className="mode-btn tone-tangerine" href="/daily">
+              <span className="mode-btn-title">Daily challenge</span>
+              <span className="mode-btn-sub">
+                {!data ? ' ' : !available ? 'Needs Discord sign-in'
+                  : data.played ? `You scored ${num(data.played.score)} · #${data.played.rank}`
+                    : <>{data.rounds} songs · <span className="mono">{countdown(data.resetsAt, now)}</span> left</>}
+              </span>
+            </a>
+            <button type="button" className="mode-btn tone-butter" onClick={playSolo} disabled={busy === 'solo'}>
+              <span className="mode-btn-title">{busy === 'solo' ? 'Starting…' : 'Play solo'}</span>
+              <span className="mode-btn-sub">Beat your best score</span>
+            </button>
+          </div>
+          {error.where === 'solo' && <p className="error" role="alert">{error.text}</p>}
+
+          <section className="friends" aria-labelledby="friends-label">
+            <div className="friends-head">
+              <h2 id="friends-label" className="field-label">Play with friends</h2>
+              <button
+                type="button"
+                className="link-btn"
+                aria-expanded={options}
+                onClick={() => setOptions((o) => !o)}
+              >
+                Room options
+              </button>
+            </div>
+            <div className="friends-panel">
+              <button type="button" className="btn btn-lg tone-aqua friends-create" onClick={create} disabled={busy === 'friends'}>
+                {busy === 'friends' ? 'Creating…' : 'Create room'}
+              </button>
+              <span className="friends-or">or</span>
+              <div className="friends-join">
+                <input
+                  ref={codeRef}
+                  className="code-input"
+                  type="text"
+                  aria-label="Room code"
+                  placeholder="CODE"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck="false"
+                  value={code}
+                  onChange={onCode}
+                  onKeyDown={(e) => { if (e.key === 'Enter') join(); }}
+                />
+                <button type="button" className="btn btn-lg tone-rose" onClick={join}>Join</button>
+              </div>
+            </div>
+            {options && (
+              <div className="friends-options">
+                <label className="field">
+                  <span>Max players</span>
+                  <input type="number" min="2" max="20" value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} />
+                </label>
+                <label className="field">
+                  <span>Password <em>(optional)</em></span>
+                  <input
+                    type="password"
+                    maxLength={40}
+                    placeholder="none"
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+            {error.where === 'friends' && <p className="error" role="alert">{error.text}</p>}
+          </section>
+        </main>
+
+        {available && (
+          <aside className="home-board" aria-labelledby="home-board-title">
+            <div className="home-board-head">
+              <h2 id="home-board-title">Today's daily</h2>
+            </div>
+            {today.length ? (
+              <ol className="mini-board">
+                {today.slice(0, 5).map((entry, i) => (
+                  <li key={entry.id} className={data.user && entry.id === data.user.id ? 'me' : ''}>
+                    <span className={`rank rank-${i + 1}`}>{i + 1}</span>
+                    {entry.avatar
+                      ? <DiscordAvatar src={entry.avatar} size={24} />
+                      : <Avatar name={entry.name} color={PLAYER_HUES[i]} size={24} label={false} />}
+                    <span className="who">{entry.name}</span>
+                    <span className="score">{num(entry.score)}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="hint">Nobody has finished today's challenge yet. Be first.</p>
+            )}
+            <a className="link" href="/daily">See the full board</a>
+          </aside>
+        )}
+
+        <a className="home-more" href="#faq">
+          How it works <DownIcon />
+        </a>
+      </div>
+
+      <section id="faq" className="home-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title" className="home-faq-title">FAQs</h2>
+        {/* <details>, so the answers are in the page for search engines (and
+            find-in-page) even while folded away. */}
+        <div className="faq-list">
+          {FAQ.map(({ q, a }) => (
+            <details key={q} className="faq-item">
+              <summary>
+                <h3>{q}</h3>
+                <PlusIcon className="faq-toggle" />
+              </summary>
+              <div className="faq-answer">
+                {a.map((p) => <p key={p}>{p}</p>)}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <footer className="credits">
+        <span>Made by Nisc_ and jt314</span>
+        <a href={SOURCE_URL} target="_blank" rel="noreferrer">Source on GitHub</a>
+      </footer>
     </div>
   );
 }

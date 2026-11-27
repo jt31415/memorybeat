@@ -107,20 +107,32 @@ button, input { font: inherit; color: inherit; }
 .logo-bars i:nth-child(1) { --h: 50%; }
 .logo-bars i:nth-child(2) { --h: 100%; background: var(--lemon); }
 .logo-bars i:nth-child(3) { --h: 72%; background: var(--tangerine); }
-.logo-bars i:nth-child(4) { --h: 88%; background: var(--rose); }
-.logo-bars i:nth-child(5) { --h: 60%; background: var(--aqua); }
+.logo-bars i:nth-child(4) { --h: 88%; background: var(--lemon); }
+.logo-bars i:nth-child(5) { --h: 60%; background: var(--butter); }
 
 /* On the front page the meter is live. Height is what moves, not scaleY:
-   a scale squashes the rounded ends flat along with the bar. */
+   a scale squashes the rounded ends flat along with the bar. What actually
+   animates is --lvl, a registered number, so the colour can follow the
+   height: each bar's level (--n, its peak, times --lvl) runs it from
+   tangerine when low to lemon when it hits the top. */
+@property --lvl { syntax: "<number>"; inherits: false; initial-value: 1; }
 .wordmark.live .logo-bars { gap: 0.08em; height: 0.66em; }
-.wordmark.live .logo-bars i { width: 0.12em; animation: meter 1.1s ease-in-out infinite; }
-.wordmark.live .logo-bars i:nth-child(2) { animation-delay: -0.4s; animation-duration: 0.9s; }
-.wordmark.live .logo-bars i:nth-child(3) { animation-delay: -0.7s; animation-duration: 1.3s; }
-.wordmark.live .logo-bars i:nth-child(4) { animation-delay: -0.2s; animation-duration: 1s; }
-.wordmark.live .logo-bars i:nth-child(5) { animation-delay: -0.9s; animation-duration: 1.2s; }
+.wordmark.live .logo-bars i {
+  width: 0.12em;
+  height: calc(var(--n) * var(--lvl) * 100%);
+  background: color-mix(in oklch,
+    var(--lemon) calc(clamp(0, (var(--n) * var(--lvl) - 0.2) / 0.8, 1) * 100%),
+    var(--tangerine));
+  animation: meter 1.1s ease-in-out infinite;
+}
+.wordmark.live .logo-bars i:nth-child(1) { --n: 0.5; }
+.wordmark.live .logo-bars i:nth-child(2) { --n: 1; animation-delay: -0.4s; animation-duration: 0.9s; }
+.wordmark.live .logo-bars i:nth-child(3) { --n: 0.72; animation-delay: -0.7s; animation-duration: 1.3s; }
+.wordmark.live .logo-bars i:nth-child(4) { --n: 0.88; animation-delay: -0.2s; animation-duration: 1s; }
+.wordmark.live .logo-bars i:nth-child(5) { --n: 0.6; animation-delay: -0.9s; animation-duration: 1.2s; }
 @keyframes meter {
-  0%, 100% { height: var(--h); }
-  50% { height: calc(var(--h) * 0.45); }
+  0%, 100% { --lvl: 1; }
+  50% { --lvl: 0.45; }
 }
 
 
@@ -370,18 +382,133 @@ input:disabled { opacity: 0.5; }
 
 /* ===================================================================== home */
 
-.home {
+.home { overflow-x: clip; }
+
+/* The first screen: everything you need to start a game, with the spectrum
+   along its foot and a nudge down to the FAQ. */
+.home-hero {
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
-  padding: 0 48px 72px;
+  display: flex;
+  flex-direction: column;
+  padding: 0 48px 28px;
 }
 
-.home-note { position: absolute; pointer-events: none; }
-.note-a { font-size: 170px; left: 6%; top: 52%; color: var(--tangerine); transform: rotate(-12deg); }
-.note-b { font-size: 110px; left: 16%; top: 15%; color: var(--aqua); transform: rotate(10deg); }
-.note-c { font-size: 130px; right: 19%; bottom: 5%; color: var(--rose); transform: rotate(14deg); }
+.home-more {
+  position: relative;
+  z-index: 1;
+  margin: auto auto 0;
+  padding-top: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+}
+.home-more:hover { color: var(--butter); }
+.home-more svg { width: 20px; height: 20px; animation: nudge 2s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(5px); } }
+
+/* ----------------------------------------------------------------- faq */
+
+.home-faq { width: min(820px, 100%); margin: 0 auto; padding: 96px 48px 48px; }
+.home-faq-title {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(44px, 6vw, 72px);
+  line-height: 0.95;
+  text-align: center;
+}
+.faq-list { margin-top: 48px; display: flex; flex-direction: column; gap: 12px; }
+.faq-item { border-radius: 20px; background: var(--deck); }
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 28px;
+  cursor: pointer;
+  list-style: none;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item h3 { flex: 1; font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1.05; }
+.faq-item summary:hover h3, .faq-item[open] h3 { color: var(--butter); }
+.faq-toggle { flex-shrink: 0; width: 22px; height: 22px; color: var(--butter); transition: transform 0.3s var(--ease); }
+.faq-item[open] .faq-toggle { transform: rotate(45deg); }
+.faq-answer { padding: 0 28px 24px; }
+.faq-answer p + p { margin-top: 12px; }
+.faq-answer p { font-size: 16px; line-height: 1.6; color: var(--soft); }
+
+/* Where the browser can animate to an auto height, the answer slides open
+   instead of appearing. */
+@supports (interpolate-size: allow-keywords) {
+  .faq-item { interpolate-size: allow-keywords; }
+  .faq-item::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.3s var(--ease), content-visibility 0.3s allow-discrete;
+  }
+  .faq-item[open]::details-content { height: auto; }
+}
+
+/* Parallax, where the browser can tie animation to scroll: the spectrum sinks
+   slower than the page, the hero lifts and dims on its way out, and each
+   answer rises into place as it scrolls into view. Elsewhere, and for anyone
+   who asked for less motion, the page simply scrolls. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-spectrum {
+      animation: sink linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+    .home-main, .home-board {
+      animation: lift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 90vh;
+    }
+    .home-faq-title, .faq-item {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+@keyframes sink { to { transform: translateY(45%); } }
+@keyframes lift { to { transform: translateY(-80px); opacity: 0.25; } }
+@keyframes rise { from { transform: translateY(56px); opacity: 0; } }
+
+/* Barely lifted off the ink, so text can sit over it: the butter is mixed in
+   at a few percent, darker at the foot of each bar than at its cap. */
+.home-spectrum {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(46vh, 440px);
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(3px, 0.5vw, 8px);
+  padding: 0 clamp(3px, 0.5vw, 8px);
+  pointer-events: none;
+}
+.home-spectrum i {
+  flex: 1 1 0;
+  height: var(--h);
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--butter) 3%, var(--ink)),
+    color-mix(in srgb, var(--butter) 11%, var(--ink)));
+  animation: spectrum var(--t) ease-in-out var(--d) infinite;
+}
+@keyframes spectrum {
+  0%, 100% { height: var(--h); }
+  50% { height: calc(var(--h) * 0.68); }
+}
 
 .home-top {
   position: relative;
@@ -493,14 +620,16 @@ input:disabled { opacity: 0.5; }
 .rank-3 { color: var(--medal-3); }
 
 .credits {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 24px;
-  text-align: center;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 32px 16px 40px;
   font-size: 13px;
   color: var(--faint);
 }
+.credits a { color: var(--muted); font-weight: 600; }
+.credits a:hover { color: var(--butter); }
 
 /* ============================================================ plain pages */
 
@@ -1355,7 +1484,6 @@ input:disabled { opacity: 0.5; }
 
 @media (max-width: 1240px) {
   .home-board { position: relative; right: auto; top: auto; width: min(540px, 100%); margin: 36px auto 0; }
-  .home-note.note-c { display: none; }
 }
 
 @media (max-width: 1100px) {
@@ -1400,12 +1528,14 @@ input:disabled { opacity: 0.5; }
 }
 
 @media (max-width: 600px) {
-  .home { padding: 0 16px 64px; }
+  .home-hero { padding: 0 16px 24px; }
+  .home-faq { padding: 72px 16px 32px; }
+  .faq-list { margin-top: 32px; gap: 10px; }
+  .faq-item summary { padding: 18px 20px; }
+  .faq-answer { padding: 0 20px 20px; }
+  .faq-item h3 { font-size: 24px; }
   .home-top { height: 64px; }
-  /* One small note in the corner: on a phone there is no empty space that is
-     not somebody's text. */
-  .note-a { display: none; }
-  .note-b { width: 40px; height: 40px; left: 16px; top: 18px; }
+  .home-spectrum { height: 30vh; }
   .home-name { margin-top: 28px; }
   .home-modes { flex-direction: column; }
   .mode-btn { flex: none; height: 88px; }

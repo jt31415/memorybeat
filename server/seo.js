@@ -16,6 +16,8 @@
 
 const fs = require('fs');
 const auth = require('./auth');
+// The home page's FAQ, shared with the client so the two never disagree.
+const FAQ = require('../shared/faq.json');
 
 const SITE_NAME = 'MemoryBeat';
 
@@ -53,7 +55,7 @@ function escapeHtml(s) {
 }
 
 function structuredData(base) {
-  return {
+  return [{
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: SITE_NAME,
@@ -64,7 +66,15 @@ function structuredData(base) {
     operatingSystem: 'Any',
     browserRequirements: 'Requires JavaScript and audio playback.',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
-  };
+  }, {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ.map(({ q, a }) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a.join(' ') }
+    }))
+  }];
 }
 
 function headTags(page, req) {

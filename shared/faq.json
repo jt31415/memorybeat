@@ -1,0 +1,57 @@
+[
+  {
+    "q": "What is MemoryBeat?",
+    "a": [
+      "MemoryBeat is a free name-that-song game you play in the browser. A 30-second clip of a song starts playing and you type its title as fast as you can. The quicker you get it, the more points you score.",
+      "You can play on your own, with friends in a private room, or against everyone at once in the daily challenge. There is nothing to install and no account needed to play."
+    ]
+  },
+  {
+    "q": "How does a round work?",
+    "a": [
+      "Each round plays a clip for up to 30 seconds. A correct guess is worth 1000 points at the start of the clip and falls to 500 by the end, so an early guess is worth about twice a late one.",
+      "If you are stuck, hints arrive as the clock runs down: first the artist, then a letter or two of the title. Spelling is forgiving: case, accents and punctuation don't matter, and a small typo in a long title still counts."
+    ]
+  },
+  {
+    "q": "How do I practice?",
+    "a": [
+      "Hit Play solo. You get a room to yourself and ten rounds from whichever packs you choose. Turn the difficulty slider down to hear the biggest hits, or up to dig into the deeper cuts.",
+      "Multiple choice mode is a good way to warm up, since you pick from four titles instead of typing one. Once you're confident, Hardcore mode takes away every hint and leaves you with just the clip."
+    ]
+  },
+  {
+    "q": "What is the daily challenge?",
+    "a": [
+      "Five songs, the same five for every player, once a day. You get one attempt, and your score goes on a global leaderboard that resets at midnight UTC.",
+      "The daily needs a Discord sign-in so each person gets one run and the leaderboard means something. MemoryBeat only reads your Discord name and avatar."
+    ]
+  },
+  {
+    "q": "How are songs selected?",
+    "a": [
+      "Songs come from packs. The decade packs, from the 70s to today, are built from the Billboard Year-End Hot 100 charts, and the genre packs (pop, rap, K-pop, classical and EDM) from Last.fm tags. All Time mixes the best-known songs from every decade.",
+      "Every song has a popularity score based on how many people listen to it today. The difficulty slider uses that score to favour well-known or obscure songs, without ever ruling any song out completely.",
+      "You can also paste a Deezer or Spotify playlist link into a room and play your own songs instead."
+    ]
+  },
+  {
+    "q": "How do I play with friends?",
+    "a": [
+      "Enter your name and press Create room. You'll get a four-letter code and a link to send to friends. When everyone is in, the host picks the packs and starts the game.",
+      "Rooms hold up to 20 players and can have a password. While a round is on you can chat, and once you've guessed right your messages only go to players who have guessed it too, so you can't spoil the answer."
+    ]
+  },
+  {
+    "q": "Where does the music come from?",
+    "a": [
+      "The clips are the 30-second previews Apple provides through the iTunes Search API. MemoryBeat doesn't host any music itself, only song titles and artists."
+    ]
+  },
+  {
+    "q": "Is MemoryBeat free?",
+    "a": [
+      "Yes. There are no ads and no paid features, and the code is open source on GitHub."
+    ]
+  }
+]

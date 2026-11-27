@@ -25,6 +25,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY client ./client
+COPY shared ./shared
 RUN npm run build && npm prune --omit=dev
 
 # The song DB and the iTunes cache ship as a *seed*, not as the live data dir.
@@ -48,6 +49,7 @@ WORKDIR /app
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
 COPY server ./server
+COPY shared ./shared
 COPY --from=build /app/client/dist ./client/dist
 COPY scripts ./scripts
 
