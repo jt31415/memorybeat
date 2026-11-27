@@ -27,6 +27,8 @@ export function useRoomSession(code) {
 
   const [me, setMe] = useState(null);
   const [room, setRoom] = useState(null);
+  // Lobby changes this client has asked for and the server has not echoed yet.
+  const [pending, setPending] = useState(null);
   const [round, setRoundState] = useState(null);
   const [view, setView] = useState('lobby');       // 'lobby' | 'play' | 'final'
   const [summary, setSummary] = useState(null);
@@ -73,6 +75,7 @@ export function useRoomSession(code) {
   const wantAudio = useRef(false);
   const volumeRef = useRef(volume);
   const msgId = useRef(0);
+  const pendingTimer = useRef(null);
 
   const hues = useMemo(() => hueLookup(assignHues(room ? room.players : [])), [room]);
   const huesRef = useRef(hues);
@@ -238,6 +241,18 @@ export function useRoomSession(code) {
   const applyState = useCallback((state) => {
     roomRef.current = state;
     setRoom(state);
+    // A pending change is settled once the server's state agrees with it.
+    // Anything it refused stays until the timer in `optimistic` drops it.
+    setPending((p) => {
+      if (!p) return p;
+      // A game that has got going at all has settled a pending start, however
+      // far past 'loading' it already is.
+      const started = state.state !== 'lobby' && state.state !== 'ended';
+      const left = Object.fromEntries(Object.entries(p)
+        .filter(([k]) => !(k === 'state' && started))
+        .filter(([k, v]) => JSON.stringify(state[k]) !== JSON.stringify(v)));
+      return Object.keys(left).length ? left : null;
+    });
 
     if (state.state === 'lobby' || state.state === 'loading') {
       setView('lobby');
@@ -647,20 +662,59 @@ export function useRoomSession(code) {
 
   const emit = useCallback((event, payload) => socket.emit(event, payload), [socket]);
 
+  /**
+   * Show a lobby change the moment it is asked for instead of one round trip
+   * later. The server still decides: its next state replaces the guess, and a
+   * change it silently refused (not the host any more, say) is dropped after
+   * a moment so the control falls back to what is really set.
+   */
+  const optimistic = useCallback((patch) => {
+    setPending((p) => ({ ...p, ...patch }));
+    clearTimeout(pendingTimer.current);
+    pendingTimer.current = setTimeout(() => setPending(null), 1500);
+  }, []);
+  useEffect(() => () => clearTimeout(pendingTimer.current), []);
+
   const actions = useMemo(() => ({
     join: (name, password) => attemptJoin(name, password || passRef.current),
-    start: () => emit('room:start'),
+    start: () => {
+      optimistic({ state: 'loading' });
+      emit('room:start');
+    },
     again: () => emit('room:again'),
     leave: () => {
       emit('room:leave');
       location.href = '/';
     },
-    setPacks: (packIds) => emit('room:pack', { packIds }),
+    setPacks: (packIds) => {
+      const r = roomRef.current;
+      if (r && r.mix) {
+        optimistic({ picks: (r.picks || []).map((p) => (p.pid === meRef.current ? { ...p, ids: packIds } : p)) });
+      } else {
+        optimistic({ packIds });
+      }
+      emit('room:pack', { packIds });
+    },
+    // Not optimistic: turning a mix on or off reshapes `picks` in ways only
+    // the server can work out.
     setMix: (mix) => emit('room:mix', { mix }),
-    setMode: (mode) => emit('room:mode', { mode }),
-    setHardcore: (hardcore) => emit('room:hardcore', { hardcore }),
-    setRounds: (rounds) => emit('room:rounds', { rounds }),
-    setDifficulty: (value) => emit('room:difficulty', { value }),
+    setMode: (mode) => {
+      optimistic({ mode });
+      emit('room:mode', { mode });
+    },
+    setHardcore: (hardcore) => {
+      optimistic({ hardcore });
+      emit('room:hardcore', { hardcore });
+    },
+    setRounds: (rounds) => {
+      const r = roomRef.current;
+      if (r && r.roundConfig) optimistic({ roundConfig: { ...r.roundConfig, value: rounds } });
+      emit('room:rounds', { rounds });
+    },
+    setDifficulty: (value) => {
+      optimistic({ difficulty: value });
+      emit('room:difficulty', { value });
+    },
     kick: (pid) => emit('room:kick', { pid }),
     kickVote: (yes) => emit('room:kickvote', { yes }),
     say: (text) => {
@@ -683,7 +737,7 @@ export function useRoomSession(code) {
     },
     setVolume,
     toggleMute
-  }), [attemptJoin, emit, patchRound, setVolume, toggleMute]);
+  }), [attemptJoin, emit, optimistic, patchRound, setVolume, toggleMute]);
 
   /** Refs the page hands its <audio> and visualiser to. */
   const attachAudio = useCallback((el) => {
@@ -699,10 +753,12 @@ export function useRoomSession(code) {
     else if (r && r.phase !== 'reveal') viz.setIdle();
   }, []);
 
+  const shown = useMemo(() => (room && pending ? { ...room, ...pending } : room), [room, pending]);
+
   return {
     code,
     me,
-    room,
+    room: shown,
     round,
     view,
     summary,

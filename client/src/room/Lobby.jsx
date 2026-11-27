@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Avatar } from '../components/common.jsx';
-import { CheckIcon, CopyIcon, CrownIcon, GridIcon, KeyboardIcon, PlayIcon } from '../components/glyphs.jsx';
+import { Avatar, BusyLabel } from '../components/common.jsx';
+import { CheckIcon, CopyIcon, CrownIcon, GridIcon, KeyboardIcon, Loader, PlayIcon } from '../components/glyphs.jsx';
 import { copyText } from '../lib/share.js';
 import { num, plural } from '../lib/format.js';
 
@@ -77,8 +77,8 @@ export default function Lobby({ session }) {
   const loading = room.state === 'loading';
 
   const title = loadingMessage
-    ? <>{loadingMessage} <span className="loading-dots" /></>
-    : isDaily ? <>Loading today's five songs <span className="loading-dots" /></>
+    ? <>{loadingMessage} <Loader /></>
+    : isDaily ? <>Loading today's five songs <Loader /></>
       : room.solo ? 'Ready when you are'
         : isHost ? 'Your room is ready' : 'Waiting for the host to start';
 
@@ -110,8 +110,10 @@ export default function Lobby({ session }) {
           <SettingsLine room={room} modes={modes} />
           {isHost && (
             <button type="button" className="btn btn-xl tone-tangerine start-btn" disabled={loading} onClick={actions.start}>
-              {!loading && <PlayIcon width="22" height="22" />}
-              {loading ? 'Loading songs…' : room.state === 'ended' ? 'New game' : 'Start game'}
+              <BusyLabel busy={loading} label="Loading songs">
+                <PlayIcon width="22" height="22" />
+                {room.state === 'ended' ? 'New game' : 'Start game'}
+              </BusyLabel>
             </button>
           )}
         </div>
@@ -183,22 +185,23 @@ function ModeSwitch({ session }) {
         <h2>Game mode</h2>
         {info && info.hint && <span className="section-note">{info.hint}</span>}
         <span className="spacer" />
-        <button
-          type="button"
-          role="switch"
-          aria-checked={!!room.hardcore}
-          className={`switch${room.hardcore ? ' on' : ''}`}
-          onClick={() => actions.setHardcore(!room.hardcore)}
-        >
-          <span className="switch-track" aria-hidden="true"><span className="switch-knob" /></span>
-          Hardcore
-        </button>
+        <span className="has-tip">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!room.hardcore}
+            aria-describedby="hardcore-tip"
+            className={`switch${room.hardcore ? ' on' : ''}`}
+            onClick={() => actions.setHardcore(!room.hardcore)}
+          >
+            <span className="switch-track" aria-hidden="true"><span className="switch-knob" /></span>
+            Hardcore
+          </button>
+          <span id="hardcore-tip" role="tooltip" className="tip">
+            Takes away every hint: the artist, the letter count and the letters. Just the clip.
+          </span>
+        </span>
       </div>
-      <p className="section-sub">
-        {room.hardcore
-          ? 'Hardcore is on — no artist, no letter count, no letters. Just the clip.'
-          : 'Hardcore takes away every hint: the artist, the letter count and the letters.'}
-      </p>
       <div className="mode-toggle" role="group" aria-label="Game mode">
         {modes.map((mode) => {
           const Icon = MODE_ICON[mode.id] || KeyboardIcon;
@@ -226,9 +229,8 @@ function ModeSwitch({ session }) {
 
 /** The line under the tabs: what mix is, or what it is doing. */
 function sourceNoteFor(state, me, isHost) {
-  if (!state.mix) {
-    return isHost && !state.solo ? 'Mix lets everyone in the room bring their own songs.' : '';
-  }
+  // What Mix does is the switch's tooltip; this line is only its status.
+  if (!state.mix) return '';
   const picked = (state.picks || []).filter((p) => p.ids.length).length;
   const waiting = (state.picks || []).length - picked;
   if (!mySelection(state, me).length) {
@@ -279,16 +281,22 @@ function Songs({ session }) {
           <button type="button" role="tab" className="tab" aria-selected={tab === 'playlist'} onClick={() => setTab('playlist')}>Playlist link</button>
         </div>
         {isHost && !room.solo && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!!room.mix}
-            className={`switch${room.mix ? ' on' : ''}`}
-            onClick={() => actions.setMix(!room.mix)}
-          >
-            <span className="switch-track" aria-hidden="true"><span className="switch-knob" /></span>
-            Mix
-          </button>
+          <span className="has-tip">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!room.mix}
+              aria-describedby="mix-tip"
+              className={`switch${room.mix ? ' on' : ''}`}
+              onClick={() => actions.setMix(!room.mix)}
+            >
+              <span className="switch-track" aria-hidden="true"><span className="switch-knob" /></span>
+              Mix
+            </button>
+            <span id="mix-tip" role="tooltip" className="tip">
+              Everyone brings their own songs: each player picks packs or a playlist, and the game takes turns between them.
+            </span>
+          </span>
         )}
       </div>
       {sourceNoteFor(room, me, isHost) && <p className="section-sub">{sourceNoteFor(room, me, isHost)}</p>}
@@ -311,7 +319,7 @@ function Songs({ session }) {
               </button>
             );
           })}
-          {!packs && <p className="hint">Loading packs…</p>}
+          {!packs && <p className="hint"><Loader label="Loading packs" /></p>}
         </div>
       ) : (
         <PlaylistImport imported={kind === 'playlist'} onImported={(id) => actions.setPacks([id])} />
@@ -357,7 +365,7 @@ function PlaylistImport({ imported, onImported }) {
       return;
     }
     setBusy(true);
-    setNote({ text: 'Importing…', tone: 'busy' });
+    setNote({ text: '', tone: '' });
     let res;
     let body;
     try {
@@ -403,7 +411,9 @@ function PlaylistImport({ imported, onImported }) {
             }}
           />
         </label>
-        <button type="button" className="btn tone-cream" disabled={busy} onClick={run}>Import</button>
+        <button type="button" className="btn tone-cream" disabled={busy} onClick={run}>
+          <BusyLabel busy={busy} label="Importing">Import</BusyLabel>
+        </button>
       </div>
       {note.text && <p className={`note ${note.tone}`} role="status">{note.text}</p>}
     </div>

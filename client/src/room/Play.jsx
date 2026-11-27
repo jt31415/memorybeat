@@ -1,6 +1,6 @@
 import VizView from './VizView.jsx';
 import { Avatar } from '../components/common.jsx';
-import { CHOICE_MARKS, CheckIcon } from '../components/glyphs.jsx';
+import { CHOICE_MARKS, CheckIcon, FlameIcon } from '../components/glyphs.jsx';
 
 /*
  * The round screen: the blanks (or the answer), the meter, a status line, and
@@ -33,7 +33,7 @@ export default function Play({ session, guessRef, barred, guessText, setGuessTex
             {/* Hardcore sends no blanks, so there is nothing to lay tiles out
                 for until the title is earned. */}
             {!choosing && round && round.hardcore && !round.mask
-              ? <p className="hardcore-note">Hardcore — no hints</p>
+              ? <p className="hardcore-note"><FlameIcon />Hardcore Mode</p>
               : !choosing && <Mask mask={round ? round.mask : ''} solved={!!(round && round.solved)} />}
           </>
         )}
@@ -47,6 +47,7 @@ export default function Play({ session, guessRef, barred, guessText, setGuessTex
         caption={caption}
         artwork={reveal ? reveal.track.artwork : null}
         revealed={!!reveal}
+        loading={!!round && round.phase === 'prep' && !round.spectating}
       />
 
       <div className="status-line" role="status" aria-live="polite">

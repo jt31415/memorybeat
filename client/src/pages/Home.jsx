@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { Wordmark, DiscordAvatar, Avatar } from '../components/common.jsx';
+import { Wordmark, DiscordAvatar, Avatar, BusyLabel } from '../components/common.jsx';
 import { playerId, savedName, saveName, savePassword } from '../lib/storage.js';
 import { countdown, num, readCode } from '../lib/format.js';
 import { useDaily, useNow, signOut } from '../lib/useDaily.js';
@@ -183,7 +183,7 @@ export default function Home() {
               </span>
             </a>
             <button type="button" className="mode-btn tone-butter" onClick={playSolo} disabled={busy === 'solo'}>
-              <span className="mode-btn-title">{busy === 'solo' ? 'Starting…' : 'Play solo'}</span>
+              <span className="mode-btn-title"><BusyLabel busy={busy === 'solo'} label="Starting">Play solo</BusyLabel></span>
               <span className="mode-btn-sub">Beat your best score</span>
             </button>
           </div>
@@ -203,7 +203,7 @@ export default function Home() {
             </div>
             <div className="friends-panel">
               <button type="button" className="btn btn-lg tone-aqua friends-create" onClick={create} disabled={busy === 'friends'}>
-                {busy === 'friends' ? 'Creating…' : 'Create room'}
+                <BusyLabel busy={busy === 'friends'} label="Creating room">Create room</BusyLabel>
               </button>
               <span className="friends-or">or</span>
               <div className="friends-join">

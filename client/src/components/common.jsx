@@ -1,5 +1,16 @@
 import { initial } from '../lib/format.js';
-import { LogoBars } from './glyphs.jsx';
+import { LogoBars, Loader } from './glyphs.jsx';
+
+/** A button's label that gives way to the loader while it works. The label
+ *  stays in place, invisible, so the button keeps its size. */
+export function BusyLabel({ busy, label, children }) {
+  return (
+    <span className={`busy${busy ? ' on' : ''}`}>
+      <span className="busy-text">{children}</span>
+      {busy && <Loader label={label} />}
+    </span>
+  );
+}
 
 /** The meter bars, then Memory in cream and Beat in lemon -- the one place
  *  that yellow is used. `bars` is how many; the home page's are live. */

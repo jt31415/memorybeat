@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import Visualizer from '../lib/Visualizer.js';
+import { Loader } from '../components/glyphs.jsx';
 
 /**
  * The radial meter and the disc at its centre.
@@ -10,7 +11,7 @@ import Visualizer from '../lib/Visualizer.js';
  * the reveal. It is a fixed circle either way, so nothing moves when one
  * becomes the other.
  */
-export default function VizView({ attach, timer, glyph, urgent, caption, artwork, revealed }) {
+export default function VizView({ attach, timer, glyph, urgent, caption, artwork, revealed, loading }) {
   const canvasRef = useRef(null);
   const discRef = useRef(null);
 
@@ -32,7 +33,9 @@ export default function VizView({ attach, timer, glyph, urgent, caption, artwork
       <div ref={discRef} className={`viz-disc${showArt ? ' has-art' : ''}`}>
         <div className="viz-grooves" aria-hidden="true" />
         <div className="viz-clock">
-          <span className={`viz-timer${urgent ? ' urgent' : ''}${glyph ? ' glyph' : ''}`}>{timer}</span>
+          {loading
+            ? <Loader className="viz-loader" label="Loading the song" />
+            : <span className={`viz-timer${urgent ? ' urgent' : ''}${glyph ? ' glyph' : ''}`}>{timer}</span>}
           {caption && <span className="viz-caption">{caption}</span>}
         </div>
         <ArtLabel src={showArt ? artwork : null} />

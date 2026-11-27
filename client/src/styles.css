@@ -167,10 +167,10 @@ button, input { font: inherit; color: inherit; }
   text-decoration: none;
   cursor: pointer;
   box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2);
-  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  transition: transform 0.03s, box-shadow 0.03s, filter 0.15s;
   white-space: nowrap;
 }
-.btn:hover { color: var(--ink); filter: brightness(1.06); }
+.btn:hover:not(:disabled) { color: var(--ink); filter: brightness(1.12); }
 .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 
@@ -217,8 +217,17 @@ button, input { font: inherit; color: inherit; }
   text-decoration: none;
   cursor: pointer;
 }
-.btn-quiet:hover { background: var(--raise); color: var(--text); }
+.btn-quiet:hover:not(:disabled) { background: var(--raise); color: var(--text); }
 .btn-quiet:disabled { opacity: 0.4; cursor: default; }
+
+/* The flat controls -- quiet buttons, chips, tabs, toggles -- answer the same
+   way as the coloured ones: a lighter surface under the pointer, and a small
+   sink while pressed. */
+.btn-quiet, .icon-btn, .chip, .mode-opt, .stop, .tab, .switch, .link-btn {
+  transition: background 0.15s, color 0.15s, transform 0.03s;
+}
+.btn-quiet:active:not(:disabled), .icon-btn:active, .chip:active, .mode-opt:active,
+.stop:active, .tab:active, .switch:active, .link-btn:active { transform: scale(0.97); }
 .btn.btn-quiet { box-shadow: none; }
 /* .btn-quiet comes later than .btn-xl and would shrink it back to 44px, which
    is what left Main menu sitting off-centre next to Play again. */
@@ -366,19 +375,23 @@ input:disabled { opacity: 0.5; }
 .note.bad { color: var(--rose); }
 .note.ok { color: var(--aqua); }
 
-.loading-dots::after {
-  content: "";
-  display: inline-block;
-  width: 1.2em;
-  text-align: left;
-  animation: dots 1.2s steps(4) infinite;
+/* Three bars bouncing in turn, the height of a capital in whatever text they
+   sit in. They grow from their middle, so they never nudge the line. */
+.loader { display: inline-flex; align-items: center; gap: 0.14em; height: 1em; vertical-align: -0.12em; }
+.loader i { display: block; width: 0.2em; height: 0.35em; border-radius: 999px; background: currentColor; animation: bounce 0.9s ease-in-out infinite; }
+.loader i:nth-child(2) { animation-delay: 0.15s; }
+.loader i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bounce {
+  0%, 70%, 100% { height: 0.35em; }
+  35% { height: 1em; }
 }
-@keyframes dots {
-  0% { content: ""; }
-  25% { content: "."; }
-  50% { content: ".."; }
-  75% { content: "..."; }
-}
+
+/* The label and the loader share one grid cell: the label keeps the size,
+   the loader takes the place. */
+.busy { display: inline-grid; }
+.busy > * { grid-area: 1 / 1; place-self: center; }
+.busy-text { display: inline-flex; align-items: center; gap: 8px; }
+.busy.on .busy-text { visibility: hidden; }
 
 /* ===================================================================== home */
 
@@ -556,11 +569,11 @@ input:disabled { opacity: 0.5; }
   text-align: left;
   cursor: pointer;
   box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.2);
-  transition: transform 0.08s, filter 0.15s;
+  transition: transform 0.03s, filter 0.15s;
 }
-.mode-btn:hover { color: var(--ink); filter: brightness(1.06); }
-.mode-btn:active { transform: translateY(2px); }
-.mode-btn:disabled { opacity: 0.6; }
+.mode-btn:hover:not(:disabled) { color: var(--ink); filter: brightness(1.12); }
+.mode-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); }
+.mode-btn:disabled { opacity: 0.6; cursor: default; }
 .mode-btn-title { font-family: var(--display); font-weight: 900; font-size: 34px; line-height: 1; }
 .mode-btn-sub { margin-top: 5px; font-size: 14px; font-weight: 700; opacity: 0.75; }
 .mode-btn-sub .mono { font-size: 13px; }
@@ -832,7 +845,7 @@ input:disabled { opacity: 0.5; }
 .code-card-label { font-size: 15px; font-weight: 800; opacity: 0.7; }
 .code-card-code { font-family: var(--mono); font-weight: 800; font-size: 76px; line-height: 1; letter-spacing: 10px; }
 .code-card-copy { --tone: var(--ink); color: var(--butter); align-self: flex-start; margin-top: 10px; box-shadow: none; }
-.code-card-copy:hover { color: var(--butter); }
+.code-card-copy:hover { --tone: var(--raise); color: var(--butter); }
 
 .roster { display: flex; flex-direction: column; gap: 16px; }
 .roster-grid {
@@ -897,9 +910,34 @@ input:disabled { opacity: 0.5; }
 }
 .switch-track { width: 32px; height: 18px; border-radius: 9px; background: var(--line); position: relative; transition: background 0.2s; }
 .switch-knob { position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: transform 0.2s var(--ease), background 0.2s; }
+.switch:hover { background: var(--raise); color: var(--text); }
 .switch.on { color: var(--text); }
 .switch.on .switch-track { background: var(--tangerine); }
 .switch.on .switch-knob { transform: translateX(14px); background: var(--ink); }
+
+/* A note that opens under its control on hover or keyboard focus, right-aligned
+   since the controls that carry one sit at the end of their row. */
+.has-tip { position: relative; display: inline-flex; }
+.tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(280px, 80vw);
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.15s, transform 0.15s var(--ease);
+}
+.has-tip:hover .tip, .has-tip:has(:focus-visible) .tip { opacity: 1; transform: none; }
 
 .pack-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -1032,7 +1070,16 @@ input:disabled { opacity: 0.5; }
 .artist-hint-label { font-size: 13px; font-weight: 700; color: var(--butter); }
 .artist-hint b { font-size: 16px; }
 
-.hardcore-note { font-family: var(--display); font-weight: 800; font-size: clamp(18px, 2vw, 24px); color: var(--muted); }
+.hardcore-note {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(18px, 2vw, 24px);
+  color: var(--rose);
+}
+.hardcore-note svg { width: 1em; height: 1em; }
 .mask { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; max-width: 900px; }
 .mask-word { display: flex; gap: 5px; }
 .tile {
@@ -1136,6 +1183,9 @@ input:disabled { opacity: 0.5; }
 .viz-timer.urgent { color: var(--rose); animation: tick 1s ease-in-out infinite; }
 .viz-timer.glyph { color: var(--butter); font-family: "Noto Music", serif; font-weight: 400; }
 @keyframes tick { 50% { transform: scale(1.08); } }
+/* As wide as the clock it stands in for, so the caption under it sits on one
+   line the same as it does under the digits. */
+.viz-loader { width: 2.4em; justify-content: center; font-size: clamp(40px, 7vmin, 72px); color: var(--butter); }
 .viz-caption { font-size: 14px; font-weight: 700; color: var(--muted); text-align: center; max-width: 80%; }
 .viz-disc.has-art .viz-clock { opacity: 0; }
 
@@ -1198,8 +1248,9 @@ input:disabled { opacity: 0.5; }
   text-align: left;
   cursor: pointer;
   box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.18);
-  transition: opacity 0.25s, transform 0.08s, background 0.25s;
+  transition: opacity 0.25s, transform 0.03s, background 0.25s, filter 0.15s;
 }
+.choice:hover:not(:disabled) { filter: brightness(1.1); }
 .choice:active:not(:disabled) { transform: translateY(2px); }
 .choice:disabled { cursor: default; }
 .choices.locked:not(.revealed) .choice:not(.picked):not(.right):not(.wrong):not(.dim) { opacity: 0.55; }

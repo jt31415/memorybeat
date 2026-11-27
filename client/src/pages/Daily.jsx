@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Wordmark, DiscordAvatar } from '../components/common.jsx';
-import { ShareIcon } from '../components/glyphs.jsx';
+import { Wordmark, DiscordAvatar, BusyLabel } from '../components/common.jsx';
+import { Loader, ShareIcon } from '../components/glyphs.jsx';
 import { countdown, localDate, num, plural } from '../lib/format.js';
 import { copyText, shareText, speed } from '../lib/share.js';
 import { useDaily, useNow, signOut } from '../lib/useDaily.js';
@@ -118,7 +118,7 @@ export default function Daily() {
             </p>
           </div>
 
-          {!data && !loadError && <p className="hint">Loading today's challenge…</p>}
+          {!data && !loadError && <p className="hint"><Loader label="Loading today's challenge" /></p>}
           {data && (
             <DailyAction
               data={data}
@@ -260,7 +260,7 @@ function DailyAction({ data, view, setView, starting, onStart }) {
         finishing or leaving locks your score in.
       </p>
       <button type="button" className="btn btn-xl tone-tangerine btn-block" onClick={onStart} disabled={starting}>
-        {starting ? 'Starting…' : `Play today's ${data.rounds} songs`}
+        <BusyLabel busy={starting} label="Starting">{`Play today's ${data.rounds} songs`}</BusyLabel>
       </button>
     </div>
   );

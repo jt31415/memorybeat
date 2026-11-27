@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { savedName, savedPassword } from '../lib/storage.js';
+import { BusyLabel } from '../components/common.jsx';
 
 /*
  * The door into a room. Its backdrop is up from the first paint until we are
@@ -71,7 +72,9 @@ export default function JoinGate({ session }) {
           )}
 
           <button ref={goRef} type="button" className="btn btn-xl tone-tangerine btn-block" disabled={gate.busy} onClick={go}>
-            {gate.daily ? "Start today's challenge" : name ? 'Enter room' : 'Join'}
+            <BusyLabel busy={gate.busy} label="Joining">
+              {gate.daily ? "Start today's challenge" : name ? 'Enter room' : 'Join'}
+            </BusyLabel>
           </button>
           {gate.error && <p className="error" role="alert">{gate.error}</p>}
           <a className="gate-back" href={gate.daily ? '/daily' : '/'}>{gate.daily ? 'Back to the daily' : 'Back to menu'}</a>
