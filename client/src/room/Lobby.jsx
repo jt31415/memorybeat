@@ -182,7 +182,23 @@ function ModeSwitch({ session }) {
       <div className="section-head">
         <h2>Game mode</h2>
         {info && info.hint && <span className="section-note">{info.hint}</span>}
+        <span className="spacer" />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!room.hardcore}
+          className={`switch${room.hardcore ? ' on' : ''}`}
+          onClick={() => actions.setHardcore(!room.hardcore)}
+        >
+          <span className="switch-track" aria-hidden="true"><span className="switch-knob" /></span>
+          Hardcore
+        </button>
       </div>
+      <p className="section-sub">
+        {room.hardcore
+          ? 'Hardcore is on — no artist, no letter count, no letters. Just the clip.'
+          : 'Hardcore takes away every hint: the artist, the letter count and the letters.'}
+      </p>
       <div className="mode-toggle" role="group" aria-label="Game mode">
         {modes.map((mode) => {
           const Icon = MODE_ICON[mode.id] || KeyboardIcon;
@@ -664,6 +680,7 @@ function Rounds({ session }) {
 function SettingsLine({ room, modes }) {
   const bits = [
     modeLabel(modes, room.mode),
+    room.hardcore ? 'hardcore' : null,
     room.packName,
     plural(room.totalRounds, 'round'),
     // Difficulty genuinely does not apply to an imported playlist.

@@ -442,6 +442,7 @@ io.on('connection', (socket) => {
       rounds: opts.rounds,
       difficulty: opts.difficulty,
       mode: opts.mode,
+      hardcore: opts.hardcore,
       hostPid: pid
     });
     reply({ code: room.code });
@@ -560,6 +561,11 @@ io.on('connection', (socket) => {
   socket.on('room:mode', (opts) => {
     const room = getRoom(socket.data.code);
     if (room) room.setMode(socket.data.pid, opts && opts.mode);
+  });
+
+  socket.on('room:hardcore', (opts) => {
+    const room = getRoom(socket.data.code);
+    if (room) room.setHardcore(socket.data.pid, opts && opts.hardcore);
   });
 
   socket.on('round:choose', (opts) => {

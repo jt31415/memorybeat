@@ -903,6 +903,7 @@ input:disabled { opacity: 0.5; }
 .artist-hint-label { font-size: 13px; font-weight: 700; color: var(--butter); }
 .artist-hint b { font-size: 16px; }
 
+.hardcore-note { font-family: var(--display); font-weight: 800; font-size: clamp(18px, 2vw, 24px); color: var(--muted); }
 .mask { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; max-width: 900px; }
 .mask-word { display: flex; gap: 5px; }
 .tile {
@@ -922,6 +923,9 @@ input:disabled { opacity: 0.5; }
    flashing butter, then settles to cream. When the whole title lands at once
    (--i is set) the flips run as a left-to-right wave. */
 .mask { perspective: 600px; }
+/* The blanks arrive a few seconds into the round (see MASK_MS on the server),
+   so they pop in rather than just appearing. */
+.tile { animation: pop 0.3s var(--ease) backwards; }
 .tile.shown {
   background: var(--text);
   color: var(--ink);

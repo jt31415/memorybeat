@@ -30,7 +30,11 @@ export default function Play({ session, guessRef, barred, guessText, setGuessTex
                 <><span className="artist-hint-label">Artist</span><b>{round.artist}</b></>
               )}
             </div>
-            {!choosing && <Mask mask={round ? round.mask : ''} solved={!!(round && round.solved)} />}
+            {/* Hardcore sends no blanks, so there is nothing to lay tiles out
+                for until the title is earned. */}
+            {!choosing && round && round.hardcore && !round.mask
+              ? <p className="hardcore-note">Hardcore — no hints</p>
+              : !choosing && <Mask mask={round ? round.mask : ''} solved={!!(round && round.solved)} />}
           </>
         )}
       </div>

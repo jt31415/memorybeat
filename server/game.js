@@ -62,7 +62,15 @@ const KICK_BAN_MS = 10 * 60 * 1000;
 // games in a row only ~41% of the time -- so recent picks are held back.
 const HISTORY_MAX = 40;
 const MAX_POINTS = 1000;
+/**
+ * How far into the round the blanks appear. Until then a player has the audio
+ * and nothing else: a title's letter pattern is distinctive enough to answer
+ * from on its own, and in the daily -- where the pack is small and everybody
+ * hears the same songs -- people were memorising patterns rather than songs.
+ */
+const MASK_MS = 8000;
 // Fractions of the round at which hints land: the artist first, then letters.
+// All of them after MASK_MS, so the letters always reveal into a visible mask.
 const HINT_AT = [0.4, 0.62, 0.82];
 
 /**
@@ -195,6 +203,15 @@ class Room {
       : clampDifficulty(opts.difficulty);
     // How players answer: type the title, or pick it out of four. See MODES.
     this.mode = cleanMode(opts.mode);
+    /**
+     * No hints at all: no artist, no letters, not even the letter count.
+     *
+     * A toggle rather than a difficulty, because difficulty picks *which* songs
+     * come up and this changes how much help a round gives -- the two are
+     * independent, and either mode can be played with it. See giveHint and
+     * currentMask, which are where it actually bites.
+     */
+    this.hardcore = !opts.daily && !!opts.hardcore;
     this.hostPid = opts.hostPid;
     /**
      * Daily challenge rooms: `{ day, user }`, or null for an ordinary room.
@@ -647,6 +664,7 @@ class Room {
         ? { source: this.pack.source, url: this.pack.url, name: this.pack.name }
         : null,
       mode: this.mode,
+      hardcore: this.hardcore,
       // Everyone picks their own songs. While it is on, the pack controls are
       // everybody's rather than the host's, and `picks` below is what the room
       // is actually made of.
@@ -804,7 +822,8 @@ class Room {
     this.say(player, clean, false);
     if (verdict === 'close') {
       this.toPlayer(pid, 'chat:nudge', { text: `"${clean}" is close!` });
-    } else if (verdict === 'artist') {
+    } else if (verdict === 'artist' && !this.hardcore) {
+      // Confirming the artist is a hint in all but name, so hardcore keeps quiet.
       this.toPlayer(pid, 'chat:nudge', { text: "That's the artist — now name the song." });
     }
   }
@@ -1092,6 +1111,24 @@ class Room {
     this.system('mode', next === 'choice'
       ? 'Answer mode is now multiple choice.'
       : 'Answer mode is now typing.', { mode: next });
+    this.syncState();
+  }
+
+  /**
+   * Host turning hardcore on or off. Lobby-only, since a round that has already
+   * shown its blanks cannot take them back.
+   */
+  setHardcore(pid, on) {
+    if (this.daily) return;
+    if (pid !== this.hostPid) return;
+    if (this.state !== 'lobby' && this.state !== 'ended') return;
+    const next = !!on;
+    if (next === this.hardcore) return;
+
+    this.hardcore = next;
+    this.system('hardcore', next
+      ? 'Hardcore is on — no artist, no letters, just the clip.'
+      : 'Hardcore is off — hints are back.', { hardcore: next });
     this.syncState();
   }
 
@@ -1430,6 +1467,7 @@ class Room {
       ready: new Set(),
       startAt: null,
       revealed: new Set(),          // title character indexes given away as hints
+      maskShown: false,             // the blanks are held back until MASK_MS
       artistShown: false,
       // { cards, correct } in choice mode, null when players type their answer.
       choices: this.buildChoices(track)
@@ -1454,12 +1492,14 @@ class Room {
    *
    * In choice mode there is no mask -- the answer is already one of the four
    * cards, and blanks would just narrow it to one. The artist hint still lands.
+   * Hardcore sends neither, in either mode.
    */
   preparePayload({ token = false, rejoin = false } = {}) {
     return {
       index: this.roundIndex,
       total: this.totalRounds,
       mode: this.mode,
+      hardcore: this.hardcore,
       mask: this.currentMask(),
       artist: this.round.artistShown ? this.round.track.artist : null,
       choices: this.round.choices ? this.round.choices.cards : null,
@@ -1485,9 +1525,12 @@ class Room {
       this.round.startAt = Date.now();
       this.syncState();
       this.broadcast('round:start', { timeLimit: ROUND_MS, at: this.round.startAt });
-      HINT_AT.forEach((fraction, i) => {
-        this.later(() => this.giveHint(i === 0), Math.round(ROUND_MS * fraction));
-      });
+      if (!this.hardcore) {
+        if (this.mode !== 'choice') this.later(() => this.showMask(), MASK_MS);
+        HINT_AT.forEach((fraction, i) => {
+          this.later(() => this.giveHint(i === 0), Math.round(ROUND_MS * fraction));
+        });
+      }
       this.later(() => this.endRound(), ROUND_MS);
     }, COUNTDOWN_MS);
   }
@@ -1495,11 +1538,24 @@ class Room {
   /**
    * The title mask as it stands right now, hints included -- or null in
    * multiple choice, which shows no blanks. The letter count alone would pick
-   * the answer out of four, so it must not even reach the client.
+   * the answer out of four, so it must not even reach the client. Hardcore
+   * withholds it for the same reason: the count is a hint. And everywhere else
+   * it is null until MASK_MS, which is why round:prepare goes out without one.
    */
   currentMask() {
-    if (!this.round || this.mode === 'choice') return null;
+    if (!this.round || this.mode === 'choice' || this.hardcore) return null;
+    if (!this.round.maskShown) return null;
     return maskTitle(this.round.track.title, this.round.revealed);
+  }
+
+  /** Put the blanks up, MASK_MS into the round. See MASK_MS. */
+  showMask() {
+    if (!this.round || this.state !== 'playing') return;
+    this.round.maskShown = true;
+    this.broadcast('round:hint', {
+      artist: this.round.artistShown ? this.round.track.artist : null,
+      mask: this.currentMask()
+    });
   }
 
   /**
@@ -1507,7 +1563,7 @@ class Room {
    * Everyone sees the same hints, so nobody gets an edge from them.
    */
   giveHint(artistFirst) {
-    if (!this.round || this.state !== 'playing') return;
+    if (!this.round || this.state !== 'playing' || this.hardcore) return;
     const { track } = this.round;
 
     if (artistFirst && !this.round.artistShown) {
@@ -1685,6 +1741,7 @@ class Room {
       totalRounds: this.totalRounds,
       solo: this.solo,
       mode: this.mode,
+      hardcore: this.hardcore,
       packName: this.pack ? this.pack.name : 'Unknown pack',
       playlist: !!(this.pack && this.pack.imported),
       difficultyLabel: this.pack && this.pack.equalWeight

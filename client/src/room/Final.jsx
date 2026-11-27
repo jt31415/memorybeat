@@ -36,7 +36,8 @@ export default function Final({ session }) {
     plural(rounds, 'song'),
     summary.packName,
     summary.difficultyLabel,
-    summary.mode ? modeLabel(modes, summary.mode) : null
+    summary.mode ? modeLabel(modes, summary.mode) : null,
+    summary.hardcore ? 'Hardcore' : null
   ].filter(Boolean).join(' · ');
 
   const honors = solo ? [] : buildHonors(leaderboard, summary.fastest);

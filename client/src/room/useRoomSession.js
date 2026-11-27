@@ -328,6 +328,7 @@ export function useRoomSession(code) {
         solved: false,
         wrong: false,
         mode: data.mode || 'classic',
+        hardcore: !!data.hardcore,
         picked: null,
         skipped: false,
         // Turned up mid-clip: no audio, no points, and so no card to play.
@@ -657,6 +658,7 @@ export function useRoomSession(code) {
     setPacks: (packIds) => emit('room:pack', { packIds }),
     setMix: (mix) => emit('room:mix', { mix }),
     setMode: (mode) => emit('room:mode', { mode }),
+    setHardcore: (hardcore) => emit('room:hardcore', { hardcore }),
     setRounds: (rounds) => emit('room:rounds', { rounds }),
     setDifficulty: (value) => emit('room:difficulty', { value }),
     kick: (pid) => emit('room:kick', { pid }),
