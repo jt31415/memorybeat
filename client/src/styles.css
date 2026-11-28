@@ -574,7 +574,7 @@ input:disabled { opacity: 0.5; }
 .mode-btn:hover:not(:disabled) { color: var(--ink); filter: brightness(1.12); }
 .mode-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); }
 .mode-btn:disabled { opacity: 0.6; cursor: default; }
-.mode-btn-title { font-family: var(--display); font-weight: 900; font-size: 34px; line-height: 1; }
+.mode-btn-title { font-family: var(--display); font-weight: 900; font-size: 32px; line-height: 1; }
 .mode-btn-title, .mode-btn-title .busy-text { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .mode-btn-title svg { width: 0.7em; height: 0.7em; flex-shrink: 0; }
 .mode-btn-sub { margin-top: 5px; font-size: 14px; font-weight: 700; opacity: 0.75; }
@@ -734,7 +734,14 @@ input:disabled { opacity: 0.5; }
 .daily-boards { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
 .boards-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .boards-head h2 { font-family: var(--display); font-weight: 800; font-size: 34px; }
-.board-caption { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+/* Day and Week step back through their history: the period in the middle,
+   an arrow either side. */
+.board-period { display: flex; align-items: center; gap: 12px; }
+.board-period-name { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.board-period-name b { font-weight: 800; font-size: 17px; }
+.board-period-name span { font-size: 13px; color: var(--muted); }
+.board-period .icon-btn:disabled { opacity: 0.3; cursor: default; }
+.board-period .icon-btn:disabled:hover { background: var(--deck); color: var(--soft); }
 
 .board-list { list-style: none; margin: 0; padding: 0; }
 .board-list li {
@@ -1699,6 +1706,44 @@ input:disabled { opacity: 0.5; }
 .final.solo .final-head { flex-direction: column; align-items: center; text-align: center; }
 .final.solo .final-head h1 { font-size: clamp(56px, 8vw, 96px); color: var(--butter); }
 .final.solo .solo-stats { justify-content: center; }
+
+/* The daily's standing: the rank pops in on its own, straight away, and the
+   highlight follows it. */
+.daily-standing { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.rank-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 26px 12px;
+  border-radius: 999px;
+  background: var(--butter);
+  color: var(--ink);
+  animation: rank-pop 0.6s var(--ease) 0.2s backwards;
+}
+.rank-badge-num { font-family: var(--display); font-weight: 900; font-size: 56px; line-height: 1; }
+.rank-badge-num small { font-size: 0.55em; margin-right: 2px; vertical-align: 0.35em; }
+.rank-badge-of { font-size: 17px; font-weight: 800; }
+@keyframes rank-pop {
+  0% { opacity: 0; transform: scale(0.4) rotate(-6deg); }
+  60% { opacity: 1; transform: scale(1.12) rotate(2deg); }
+  100% { transform: none; }
+}
+.daily-highlight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 560px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--deck);
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  animation: rise 0.45s var(--ease) 0.7s backwards;
+}
+.daily-highlight svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--butter); }
+.daily-highlight b { color: var(--text); }
 .final-songs { display: flex; flex-direction: column; gap: 12px; }
 .final.solo .final-actions { justify-content: center; }
 

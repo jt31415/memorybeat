@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../components/common.jsx';
-import { CrownIcon, EighthNote, ShareIcon } from '../components/glyphs.jsx';
+import { CrownIcon, EighthNote, ShareIcon, SparkleIcon } from '../components/glyphs.jsx';
 import { nextDailyAt, num, plural, secs } from '../lib/format.js';
 import { copyText, shareText } from '../lib/share.js';
 import { modeLabel } from './Lobby.jsx';
@@ -82,6 +82,9 @@ export default function Final({ session }) {
           <h1>{headline}</h1>
           <p>{sub}</p>
         </div>
+        {summary.daily && summary.daily.result && (
+          <DailyStanding result={summary.daily.result} highlight={summary.daily.highlight} />
+        )}
         <SoloStats entry={winner} rounds={rounds} />
         <section className="final-songs">{recap}</section>
       </div>
@@ -181,6 +184,39 @@ function SoloStats({ entry, rounds }) {
       {parts.map((p) => <span key={p} className="solo-stat">{p}</span>)}
     </div>
   );
+}
+
+/**
+ * Where the run landed on today's board, the moment the game ends -- and, if
+ * there is one, the single thing about it nobody else managed. The server
+ * picks the line (see daily.highlight); the song in it is set in bold.
+ */
+function DailyStanding({ result, highlight }) {
+  const [before, after] = highlight ? splitOnce(highlight.text, `"${highlight.title}"`) : [];
+  return (
+    <div className="daily-standing">
+      <div className="rank-badge" aria-label={`Rank ${result.rank} of ${result.of} today`}>
+        <span className="rank-badge-num"><small>#</small>{result.rank}</span>
+        <span className="rank-badge-of">of {num(result.of)} today</span>
+      </div>
+      {highlight && (
+        <p className="daily-highlight">
+          <SparkleIcon />
+          <span>
+            {before}
+            {after != null && <b>“{highlight.title}”</b>}
+            {after}
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** [before, after] around the first `part`, or [text, null] without one. */
+function splitOnce(text, part) {
+  const at = text.indexOf(part);
+  return at === -1 ? [text, null] : [text.slice(0, at), text.slice(at + part.length)];
 }
 
 /* When each step's score starts counting: third place first, the winner last,

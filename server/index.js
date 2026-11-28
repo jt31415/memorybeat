@@ -202,6 +202,8 @@ app.get('/api/daily', (req, res) => {
     resetsAt: daily.nextReset(),
     weekStart: daily.weekStart(day),
     weekResetsAt: daily.nextWeekReset(day),
+    // How far back the leaderboard's history goes.
+    firstDay: daily.firstDay(),
     // A deployment with no Discord credentials cannot run this mode at all, and
     // saying so beats a sign-in button that leads to an error page.
     available: auth.configured(),
@@ -221,22 +223,28 @@ app.get('/api/daily', (req, res) => {
     },
     boards: {
       today: daily.dayBoard(day),
-      yesterday: daily.dayBoard(yesterday),
       week: daily.weekBoard(day),
       allTime: daily.allTimeBoard()
     }
   });
 });
 
-/** The boards on their own, for a refresh that does not need the rest. */
+/**
+ * One past (or current) board, for stepping back through the history:
+ * ?span=day|week&day=YYYY-MM-DD. A week is named by any day in it. Nothing
+ * after today is served -- there is nothing there, and a request for it is
+ * either a bug or somebody fishing.
+ */
 app.get('/api/daily/leaderboard', (req, res) => {
-  const day = daily.isDayKey(req.query.day) ? String(req.query.day) : daily.today();
-  res.json({
-    day,
-    today: daily.dayBoard(day),
-    week: daily.weekBoard(day),
-    allTime: daily.allTimeBoard()
-  });
+  const today = daily.today();
+  const asked = daily.isDayKey(req.query.day) && !Number.isNaN(Date.parse(`${req.query.day}T00:00:00Z`))
+    ? String(req.query.day) : today;
+  const day = asked > today ? today : asked;
+  if (req.query.span === 'week') {
+    const from = daily.weekStart(day);
+    return res.json({ span: 'week', from, to: daily.shiftDay(from, 6), rows: daily.weekBoard(day) });
+  }
+  res.json({ span: 'day', from: day, to: day, rows: daily.dayBoard(day) });
 });
 
 /**

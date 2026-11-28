@@ -1837,6 +1837,8 @@ class Room {
             of: mine.of,
             roundMs: mine.roundMs
           };
+          // One thing about this run worth knowing, if there is one.
+          this.summary.daily.highlight = daily.highlight(day, user.id);
         }
       } catch (err) {
         console.error('[daily] could not read back run:', err.message);

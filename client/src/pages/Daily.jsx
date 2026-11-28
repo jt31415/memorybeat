@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Wordmark, DiscordAvatar, BusyLabel } from '../components/common.jsx';
-import { Loader, ShareIcon } from '../components/glyphs.jsx';
+import { ChevronLeftIcon, ChevronRightIcon, Loader, ShareIcon } from '../components/glyphs.jsx';
 import { countdown, localDate, num, plural } from '../lib/format.js';
 import { copyText, shareText, speed } from '../lib/share.js';
 import { useDaily, useNow, signOut } from '../lib/useDaily.js';
@@ -13,46 +13,62 @@ import { useDaily, useNow, signOut } from '../lib/useDaily.js';
  * side of it.
  */
 
-const EMPTY_BOARD = {
-  today: "Nobody has finished today's challenge yet. Be first.",
-  yesterday: "Nobody finished yesterday's challenge.",
-  week: 'No runs yet this week. Be first.',
-  allTime: 'No runs recorded yet.'
-};
-
 const BOARDS = [
-  ['today', 'Today'],
-  ['yesterday', 'Yesterday'],
-  ['week', 'This week'],
+  ['day', 'Day'],
+  ['week', 'Week'],
   ['allTime', 'All time']
 ];
 
-/** Boards over one day show a run; boards over many show a total. */
-const isDayBoard = (key) => key === 'today' || key === 'yesterday';
-
 const shortDate = (day) => localDate(day, { weekday: 'short', day: 'numeric', month: 'short' });
+const dayMonth = (day) => localDate(day, { day: 'numeric', month: 'short' });
 
-/* What span a board covers, where that is not obvious from its name. "This
-   week" is Monday to Sunday UTC -- which, named in local time like every other
-   date here, is Sunday to Saturday for anyone in the Americas -- and saying
-   when it resets is what makes it read as a race. */
-function boardCaption(board, data, now) {
-  if (board === 'yesterday') return shortDate(data.yesterday.day);
-  if (board === 'week') {
-    const left = Math.max(0, data.weekResetsAt - now);
-    const days = Math.floor(left / 86400000);
-    const hours = Math.floor(left / 3600000) % 24;
-    const lastDay = new Date(data.weekResetsAt - 86400000).toISOString().slice(0, 10);
-    return `${shortDate(data.weekStart)} – ${shortDate(lastDay)} · resets in `
-      + (days ? `${days}d ${hours}h` : `${hours}h`);
-  }
-  return '';
+/* The same day arithmetic as server/daily.js. Days are UTC 'YYYY-MM-DD'. */
+function shiftDay(day, delta) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + delta);
+  return date.toISOString().slice(0, 10);
 }
+function weekStart(day) {
+  const dow = new Date(`${day}T00:00:00Z`).getUTCDay(); // 0 = Sunday
+  return shiftDay(day, -((dow + 6) % 7));
+}
+
+/* "4h 12m", or "2d 4h" once it is more than a day off. */
+function timeLeft(until, now) {
+  const left = Math.max(0, until - now);
+  const days = Math.floor(left / 86400000);
+  const hours = Math.floor(left / 3600000) % 24;
+  const mins = Math.floor(left / 60000) % 60;
+  return days ? `${days}d ${hours}h` : `${hours}h ${mins}m`;
+}
+
+/**
+ * What a board is called and what it says under its name. The live board is
+ * "Today" or "This week" and counts down to its reset; anything earlier is
+ * over, and says so -- a past week's board is its final standings.
+ */
+function periodLabel(span, start, data, now) {
+  if (span === 'day') {
+    if (start === data.day) return { name: 'Today', note: `resets in ${timeLeft(data.resetsAt, now)}` };
+    const name = start === shiftDay(data.day, -1) ? 'Yesterday' : shortDate(start);
+    return { name, note: start === shiftDay(data.day, -1) ? `${shortDate(start)} · final` : 'final' };
+  }
+  const range = `${dayMonth(start)} – ${dayMonth(shiftDay(start, 6))}`;
+  if (start === data.weekStart) return { name: 'This week', note: `${range} · resets in ${timeLeft(data.weekResetsAt, now)}` };
+  if (start === shiftDay(data.weekStart, -7)) return { name: 'Last week', note: `${range} · final standings` };
+  return { name: range, note: 'final standings' };
+}
+
+const EMPTY_BOARD = {
+  live: { day: "Nobody has finished today's challenge yet. Be first.", week: 'No runs yet this week. Be first.' },
+  past: { day: 'Nobody played that day.', week: 'Nobody played that week.' },
+  allTime: 'No runs recorded yet.'
+};
 
 export default function Daily() {
   const { data, error: loadError, reload } = useDaily();
   const now = useNow(!!data);
-  const [board, setBoard] = useState('today');
+  const [board, setBoard] = useState('day');
   const [view, setView] = useState('today'); // whose result the card shows
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
@@ -350,30 +366,112 @@ function ShareButton({ day, result }) {
   );
 }
 
+/**
+ * A board fetched on demand, for stepping back through the history. The live
+ * ones came with the page, so they are used as they are; every earlier one is
+ * asked for once and remembered for as long as the page is open.
+ */
+function useBoardRows(span, start, data) {
+  const live = span === 'day' ? start === data.day : start === data.weekStart;
+  const cache = useRef(new Map());
+  const key = `${span}:${start}`;
+  const [, rerender] = useState(0);
+
+  useEffect(() => {
+    if (live || cache.current.has(key)) return undefined;
+    let cancelled = false;
+    fetch(`/api/daily/leaderboard?span=${span}&day=${start}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((body) => { cache.current.set(key, body.rows || []); })
+      .catch(() => { cache.current.set(key, null); })
+      .finally(() => { if (!cancelled) rerender((n) => n + 1); });
+    return () => { cancelled = true; };
+  }, [live, key, span, start]);
+
+  if (live) return { rows: span === 'day' ? data.boards.today : data.boards.week, live };
+  return { rows: cache.current.has(key) ? cache.current.get(key) : undefined, live };
+}
+
 function Board({ board, data, now }) {
-  const rows = data.boards[board] || [];
-  const caption = boardCaption(board, data, now);
-  const meId = data.user ? data.user.id : null;
+  // Where each stepper is, as the first day of the period it shows. Kept per
+  // span, so flicking between Day and Week does not lose your place.
+  const [starts, setStarts] = useState({ day: data.day, week: data.weekStart });
+
+  if (board === 'allTime') {
+    return <BoardList rows={data.boards.allTime} span="allTime" data={data} empty={EMPTY_BOARD.allTime} />;
+  }
+
+  const span = board;
+  const start = starts[span];
+  const step = span === 'day' ? 1 : 7;
+  const current = span === 'day' ? data.day : data.weekStart;
+  const earliest = data.firstDay ? (span === 'day' ? data.firstDay : weekStart(data.firstDay)) : current;
+  const move = (dir) => setStarts((s) => ({ ...s, [span]: shiftDay(s[span], dir * step) }));
+  const { name, note } = periodLabel(span, start, data, now);
 
   return (
-    <div className="board">
-      {caption && <p className="board-caption">{caption}</p>}
-      {!rows.length && <p className="hint">{EMPTY_BOARD[board]}</p>}
-      <ol className="board-list">
-        {rows.map((entry, i) => (
-          <li key={entry.id} className={entry.id === meId ? 'me' : ''}>
-            <span className={`rank rank-${i + 1}`}>{i + 1}</span>
-            <DiscordAvatar src={entry.avatar} size={34} />
-            <span className="who">{entry.id === meId ? `${entry.name} (you)` : entry.name}</span>
-            {/* The multi-day boards carry a days count the daily ones have no
-                room for and no meaning for. */}
-            <span className="meta">
-              {isDayBoard(board) ? `${entry.correct}/${entry.rounds}` : plural(entry.days, 'day')}
-            </span>
-            <span className="score">{num(entry.score)}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <BoardBody span={span} start={start} data={data}>
+      <div className="board-period">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={span === 'day' ? 'Previous day' : 'Previous week'}
+          disabled={start <= earliest}
+          onClick={() => move(-1)}
+        >
+          <ChevronLeftIcon width="20" height="20" />
+        </button>
+        <div className="board-period-name" aria-live="polite">
+          <b>{name}</b>
+          <span>{note}</span>
+        </div>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={span === 'day' ? 'Next day' : 'Next week'}
+          disabled={start >= current}
+          onClick={() => move(1)}
+        >
+          <ChevronRightIcon width="20" height="20" />
+        </button>
+      </div>
+    </BoardBody>
+  );
+}
+
+/* The period's rows, under whatever heads them. */
+function BoardBody({ span, start, data, children }) {
+  const { rows, live } = useBoardRows(span, start, data);
+  return (
+    <>
+      {children}
+      {rows === undefined
+        ? <p className="hint"><Loader label="Loading the leaderboard" /></p>
+        : rows === null
+          ? <p className="hint">Could not load that leaderboard. Try again in a moment.</p>
+          : <BoardList rows={rows} span={span} data={data} empty={EMPTY_BOARD[live ? 'live' : 'past'][span]} />}
+    </>
+  );
+}
+
+function BoardList({ rows, span, data, empty }) {
+  const meId = data.user ? data.user.id : null;
+  if (!rows.length) return <p className="hint">{empty}</p>;
+  return (
+    <ol className="board-list">
+      {rows.map((entry, i) => (
+        <li key={entry.id} className={entry.id === meId ? 'me' : ''}>
+          <span className={`rank rank-${i + 1}`}>{i + 1}</span>
+          <DiscordAvatar src={entry.avatar} size={34} />
+          <span className="who">{entry.id === meId ? `${entry.name} (you)` : entry.name}</span>
+          {/* The multi-day boards carry a days count the daily ones have no
+              room for and no meaning for. */}
+          <span className="meta">
+            {span === 'day' ? `${entry.correct}/${entry.rounds}` : plural(entry.days, 'day')}
+          </span>
+          <span className="score">{num(entry.score)}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

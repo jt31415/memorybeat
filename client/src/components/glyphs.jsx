@@ -7,9 +7,9 @@
  */
 
 import {
-  ArrowDown, CalendarDays, Check, Copy, Crown, Flame, Keyboard, LayoutGrid, Link, ListMusic, Lock,
-  Play, Plus, Repeat, Settings, Share, Shuffle, UserRound, UserRoundGroup, Users, Volume1, Volume2,
-  VolumeX, X
+  ArrowDown, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Crown, Flame, Keyboard, LayoutGrid, Link, ListMusic, Lock,
+  Play, Plus, Repeat, Settings, Share, Shuffle, Sparkles, UserRound, UserRoundGroup, Users, Volume1,
+  Volume2, VolumeX, X
 } from 'lucide-react';
 
 const musicGlyph = (char) => function MusicGlyph({ className = '', style }) {
@@ -69,6 +69,8 @@ export const CopyIcon = lucide(Copy);
 export const LinkIcon = lucide(Link);
 export const ShareIcon = lucide(Share);
 export const DownIcon = lucide(ArrowDown, { strokeWidth: 3 });
+export const ChevronLeftIcon = lucide(ChevronLeft, { strokeWidth: 3 });
+export const ChevronRightIcon = lucide(ChevronRight, { strokeWidth: 3 });
 export const KeyboardIcon = lucide(Keyboard);
 export const GridIcon = lucide(LayoutGrid);
 export const CrownIcon = lucide(Crown, solid);
@@ -82,6 +84,7 @@ export const SettingsIcon = lucide(Settings);
 export const DailyIcon = lucide(CalendarDays);
 export const SoloIcon = lucide(UserRound);
 export const FriendsIcon = lucide(UserRoundGroup);
+export const SparkleIcon = lucide(Sparkles, solid);
 
 const VOLUME = { off: VolumeX, high: Volume2 };
 export function VolumeIcon({ level, ...p }) {

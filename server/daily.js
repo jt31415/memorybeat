@@ -512,9 +512,17 @@ function spanBoard(from, to, limit = BOARD_LIMIT) {
     .map((row) => ({ ...toEntry(row), days: row.days, best: row.best }));
 }
 
-/** This calendar week so far, Monday to `day`. */
+/** The calendar week `day` falls in, Monday to Sunday -- so far, for this
+ *  week; final, for any week already over. */
 function weekBoard(day, limit = BOARD_LIMIT) {
-  return spanBoard(weekStart(day), day, limit);
+  const from = weekStart(day);
+  return spanBoard(from, shiftDay(from, 6), limit);
+}
+
+/** The first day anybody played, or null -- how far back the boards go. */
+function firstDay() {
+  const row = db.state().prepare('SELECT MIN(day) AS day FROM daily_runs').get();
+  return (row && row.day) || null;
 }
 
 /** Every run ever. */
@@ -543,6 +551,62 @@ function dayRank(day, discordId) {
     .prepare('SELECT COUNT(*) AS total FROM daily_runs WHERE day = ?')
     .get(day);
   return { rank: above + 1, of: total, ...toEntry(mine), roundMs: parseRoundMs(mine.round_ms) };
+}
+
+/*
+ * The one line on the results screen that is about *this* run against
+ * everybody else's: the fastest time on a song, the first or only person to
+ * get one, a song most people missed. Every candidate is scored for how much
+ * it says, and the best one wins; a run with nothing worth saying gets nothing
+ * rather than a filler fact.
+ *
+ * "So far" throughout, because it is read off the runs filed before this one.
+ * The morning's fastest time can be beaten by lunch.
+ */
+const HIGHLIGHT_MIN_RARE_RUNS = 5;
+const HIGHLIGHT_RARE_RATE = 0.35;
+const PLACE_WORD = { 1: 'Fastest', 2: 'Second-fastest', 3: 'Third-fastest' };
+const PLACE_WEIGHT = { 1: 100, 2: 60, 3: 50 };
+
+/** @returns {{text:string, title:string}|null} */
+function highlight(day, discordId) {
+  const songs = readFrozen(day);
+  if (!songs) return null;
+  const runs = db.state()
+    .prepare('SELECT discord_id, round_ms, finished_at FROM daily_runs WHERE day = ?')
+    .all(day)
+    .map((r) => ({ id: r.discord_id, at: r.finished_at, ms: parseRoundMs(r.round_ms) }))
+    .filter((r) => r.ms);
+  const mine = runs.find((r) => r.id === String(discordId));
+  if (!mine) return null;
+  const earlier = runs.filter((r) => r !== mine && r.at <= mine.at);
+
+  const picks = [];
+  songs.forEach((song, i) => {
+    const time = mine.ms[i];
+    if (time == null) return;
+    const title = song.title;
+    const solvers = runs.filter((r) => r.ms[i] != null);
+    const rate = solvers.length / runs.length;
+    const add = (weight, text) => picks.push({ weight, rate, title, text });
+
+    const place = 1 + solvers.filter((r) => r.ms[i] < time).length;
+    if (PLACE_WORD[place] && solvers.length > place) {
+      add(PLACE_WEIGHT[place], `${PLACE_WORD[place]} time on "${title}" so far today (${(time / 1000).toFixed(1)}s)`);
+    }
+    if (solvers.length === 1 && runs.length >= 3) {
+      add(90, `The only player so far today to get "${title}"`);
+    } else if (earlier.length >= 2 && earlier.every((r) => r.ms[i] == null)) {
+      add(80, `First player today to get "${title}"`);
+    }
+    if (runs.length >= HIGHLIGHT_MIN_RARE_RUNS && rate <= HIGHLIGHT_RARE_RATE) {
+      add(70, `Only ${Math.round(rate * 100)}% of players have got "${title}" today`);
+    }
+  });
+
+  // Strongest claim first; between equals, the song fewest people got.
+  picks.sort((a, b) => b.weight - a.weight || a.rate - b.rate);
+  return picks.length ? { text: picks[0].text, title: picks[0].title } : null;
 }
 
 /** Per-round solve times, or null for a run filed before they were kept. */
@@ -595,5 +659,7 @@ module.exports = {
   dayBoard,
   weekBoard,
   allTimeBoard,
-  dayRank
+  firstDay,
+  dayRank,
+  highlight
 };
