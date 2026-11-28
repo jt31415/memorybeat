@@ -11,7 +11,7 @@
     "warm": "node server/warm.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
     "express": "^4.19.2",

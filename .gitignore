@@ -19,3 +19,6 @@ client/dist/
 
 # The daily challenge's downloaded clips and covers (server/daily.js).
 data/daily/
+
+# Playwright MCP screenshots and logs.
+.playwright-mcp/
