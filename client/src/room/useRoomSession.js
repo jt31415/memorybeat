@@ -273,6 +273,11 @@ export function useRoomSession(code) {
   /* ------------------------------------------------------------- join */
 
   const attemptJoin = useCallback((name, password) => {
+    // Set up while the click that called this is still on the stack. iOS only
+    // lets an AudioContext start inside a gesture, and one left suspended routes
+    // the clip into silence while the round plays on as if nothing were wrong.
+    if (!graphRef.current) graphRef.current = createAudioGraph(audioRef.current);
+    if (graphRef.current && graphRef.current.ctx.state === 'suspended') graphRef.current.ctx.resume();
     setGate((g) => ({ ...g, error: '', busy: true }));
     socket.emit('room:join', { code, name: name || 'Player', password, pid: playerId() }, (res) => {
       if (!res || res.error) {
@@ -298,11 +303,7 @@ export function useRoomSession(code) {
         savePassword(code, password);
       }
       setGate((g) => ({ ...g, phase: 'hidden', busy: false, error: '' }));
-      // The click that got us here is our licence to make noise.
-      if (!graphRef.current) graphRef.current = createAudioGraph(audioRef.current);
-      const graph = graphRef.current;
-      if (graph && graph.ctx.state === 'suspended') graph.ctx.resume();
-      if (vizRef.current) vizRef.current.setGraph(graph);
+      if (vizRef.current) vizRef.current.setGraph(graphRef.current);
       applyState(res.state);
     });
   }, [socket, code, applyState]);
@@ -516,8 +517,8 @@ export function useRoomSession(code) {
         reveal: { track, results, last }
       });
       setCaption(track.artist);
-      if (!track.artwork) setTimer('♪', { urgent: false, glyph: true });
-      else setTimer('', { urgent: false });
+      // Under the cover, and in its place if it never loads.
+      setTimer('♪', { urgent: false, glyph: true });
 
       const state = roomRef.current;
       const mine = results.find((x) => x.pid === meRef.current);

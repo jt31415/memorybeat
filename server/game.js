@@ -140,6 +140,15 @@ function cleanMode(mode) {
   return MODES.includes(want) ? want : DEFAULT_MODE;
 }
 
+/**
+ * Where the client loads a track's cover from: through this server, never
+ * straight from Apple's CDN, whose stalls used to leave the previous round's
+ * cover on screen. Minted at the reveal, so nothing can be read off it early.
+ */
+function artPath(track) {
+  return track.artwork ? `/art/${mintToken(track.artwork, 'art')}` : null;
+}
+
 function clampRounds(value) {
   const n = Math.round(Number(value));
   if (!Number.isFinite(n)) return DEFAULT_ROUNDS;
@@ -1448,7 +1457,7 @@ class Room {
       ? { got: this.tracks.length, asked: this.configuredRounds }
       : null;
     this.roundIndex = -1;
-    prefetch(this.tracks.map((t) => t.previewUrl));
+    prefetch(this.tracks);
 
     this.state = 'countdown';
     this.syncState();
@@ -1617,7 +1626,7 @@ class Room {
     this.recordRound(results);
 
     this.broadcast('round:reveal', {
-      track: { title: track.title, artist: track.artist, artwork: track.artwork || null },
+      track: { title: track.title, artist: track.artist, artwork: artPath(track) },
       correctIndex: this.round.choices ? this.round.choices.correct : null,
       results,
       last: this.roundIndex + 1 >= this.totalRounds,
@@ -1663,7 +1672,7 @@ class Room {
       round: this.roundIndex + 1,
       title: track.title,
       artist: track.artist,
-      artwork: track.artwork || null,
+      artwork: artPath(track),
       // Decade packs carry the chart year; genre packs and playlists often do not.
       year: track.year || null,
       solvers,

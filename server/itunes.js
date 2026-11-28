@@ -342,20 +342,26 @@ async function resolveMany(tracks, opts = {}) {
     .filter(Boolean);
 }
 
-/* ------------------------------------------------------- audio token store */
+/* ------------------------------------------------------- media token store */
 
-const tokens = new Map(); // token -> { url, expires }
+/*
+ * The client never sees an Apple URL for anything it could use to cheat: a clip
+ * is fetched through /a/<token>, and a cover through /art/<token>, minted only
+ * once the round is revealed. A token names what it is for, so a clip token
+ * cannot be turned in at the art route or the other way round.
+ */
+const tokens = new Map(); // token -> { url, kind, expires }
 const TOKEN_TTL = 60 * 60 * 1000;
 
-function mintToken(previewUrl) {
+function mintToken(url, kind = 'clip') {
   const token = crypto.randomBytes(12).toString('hex');
-  tokens.set(token, { url: previewUrl, expires: Date.now() + TOKEN_TTL });
+  tokens.set(token, { url, kind, expires: Date.now() + TOKEN_TTL });
   return token;
 }
 
-function urlForToken(token) {
+function urlForToken(token, kind = 'clip') {
   const entry = tokens.get(token);
-  if (!entry) return null;
+  if (!entry || entry.kind !== kind) return null;
   if (entry.expires < Date.now()) {
     tokens.delete(token);
     return null;
@@ -368,42 +374,100 @@ setInterval(() => {
   for (const [token, entry] of tokens) if (entry.expires < now) tokens.delete(token);
 }, 10 * 60 * 1000).unref();
 
-/* ------------------------------------------------------------ audio bytes */
+/* ------------------------------------------------------------ media bytes */
 
-const clips = new Map(); // previewUrl -> Buffer (bounded, LRU-ish)
-const CLIP_LIMIT = 80;
-const inflight = new Map();
+/*
+ * Every download from Apple's CDNs has a deadline and a couple of retries.
+ *
+ * Without one, a connection that stalls mid-clip sits there for Node's default
+ * five minutes -- and because a clip in flight is shared by everyone asking for
+ * it, every later request for that song waits on the same dead download. The
+ * player sees a round with no sound and no error. A clip is a few hundred KB
+ * and normally arrives in well under a second, so eight seconds is generous.
+ */
+const FETCH_TIMEOUT_MS = 8000;
+const FETCH_TRIES = 3;
 
-async function fetchClip(previewUrl) {
-  const cached = clips.get(previewUrl);
-  if (cached) {
-    clips.delete(previewUrl); // refresh recency
-    clips.set(previewUrl, cached);
-    return cached;
+async function fetchBytes(url) {
+  let lastErr;
+  for (let attempt = 0; attempt < FETCH_TRIES; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'memorybeat/1.0' },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+      });
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      return Buffer.from(await res.arrayBuffer());
+    } catch (err) {
+      lastErr = err;
+      // A 404 will be a 404 next time too. Anything else -- a timeout, a reset,
+      // a 5xx, a 429 -- is worth another go.
+      if (err.status && err.status < 500 && err.status !== 429) break;
+      if (attempt + 1 < FETCH_TRIES) await sleep(400 * (attempt + 1));
+    }
   }
-  if (inflight.has(previewUrl)) return inflight.get(previewUrl);
-
-  const job = (async () => {
-    const res = await fetch(previewUrl, { headers: { 'User-Agent': 'memorybeat/1.0' } });
-    if (!res.ok) throw new Error(`preview HTTP ${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    clips.set(previewUrl, buf);
-    while (clips.size > CLIP_LIMIT) clips.delete(clips.keys().next().value);
-    return buf;
-  })();
-
-  inflight.set(previewUrl, job);
-  try {
-    return await job;
-  } finally {
-    inflight.delete(previewUrl);
-  }
+  throw lastErr;
 }
 
-/** Pull clips into memory ahead of time so round starts are instant. */
-function prefetch(previewUrls) {
-  for (const url of previewUrls) {
-    fetchClip(url).catch(() => {});
+/**
+ * Bytes held for good rather than cached: the daily's clips and covers, which
+ * everybody playing that day asks for. Never evicted by other games' traffic;
+ * daily.js puts them here and takes them out again when the day is over.
+ */
+const pinned = new Map(); // url -> Buffer
+
+function pinBytes(url, buf) {
+  pinned.set(url, buf);
+}
+
+function unpinBytes(urls) {
+  for (const url of urls) pinned.delete(url);
+}
+
+/** A fetcher with its own bounded, LRU-ish cache, sharing downloads in flight. */
+function cachedFetcher(limit) {
+  const recent = new Map(); // url -> Buffer
+  const inflight = new Map(); // url -> Promise<Buffer>
+
+  return async function get(url) {
+    const pin = pinned.get(url);
+    if (pin) return pin;
+    const cached = recent.get(url);
+    if (cached) {
+      recent.delete(url); // refresh recency
+      recent.set(url, cached);
+      return cached;
+    }
+    if (inflight.has(url)) return inflight.get(url);
+
+    const job = fetchBytes(url).then((buf) => {
+      recent.set(url, buf);
+      while (recent.size > limit) recent.delete(recent.keys().next().value);
+      return buf;
+    });
+    inflight.set(url, job);
+    try {
+      return await job;
+    } finally {
+      inflight.delete(url);
+    }
+  };
+}
+
+/** A clip is ~0.5 MB; a 400px cover is ~50 KB. */
+const fetchClip = cachedFetcher(80);
+const fetchArt = cachedFetcher(200);
+
+/** Pull a game's clips and covers into memory ahead of time so round starts
+ *  and reveals are instant. */
+function prefetch(tracks) {
+  for (const track of tracks) {
+    if (track.previewUrl) fetchClip(track.previewUrl).catch(() => {});
+    if (track.artwork) fetchArt(track.artwork).catch(() => {});
   }
 }
 
@@ -413,7 +477,11 @@ module.exports = {
   resolveMany,
   mintToken,
   urlForToken,
+  fetchBytes,
   fetchClip,
+  fetchArt,
+  pinBytes,
+  unpinBytes,
   prefetch,
   setSearchGap,
   setThrottleGiveUp,

@@ -27,9 +27,11 @@
  */
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const db = require('./db');
 const { selectPacks, trackKey } = require('./packs');
-const { resolveMany } = require('./itunes');
+const { resolveMany, fetchBytes, pinBytes, unpinBytes } = require('./itunes');
 
 /** How many rounds a daily run is. */
 const DAILY_ROUNDS = 5;
@@ -286,21 +288,126 @@ function sameSet(a, b) {
   return a.length === b.length && a.every((t, i) => trackKey(t) === trackKey(b[i]));
 }
 
-/**
- * Settle today's songs ahead of anybody asking for them.
+/* ------------------------------------------------------------ the media */
+
+/*
+ * The day's clips and covers, downloaded once and kept.
  *
- * Called on boot and just after each reset. Purely an optimisation -- the first
- * player of the day would do this anyway -- but doing it for them turns a
- * twenty-second cold start into an instant one.
+ * Every player of the day asks for the same ten files, and they ask in a burst
+ * after each reset. Fetching them from Apple per player meant every player was
+ * exposed to whatever Apple's CDN was doing at that moment -- and a stalled
+ * download plays as a silent round. So they are fetched ahead of time, retried
+ * at leisure until all ten are in hand, written under data/daily/<day>/ so a
+ * restart costs nothing, and pinned in memory where the /a/ and /art/ routes
+ * find them before ever going to Apple.
+ *
+ * About 5 MB a day. Days older than yesterday are deleted; yesterday is kept
+ * because a run that started before midnight is still playing it.
  */
-function warm() {
-  challenge().then(
-    (tracks) => {
-      if (tracks.length >= DAILY_ROUNDS) console.log(`[daily] ${today()} ready (${tracks.length} songs)`);
-      else console.warn(`[daily] ${today()} could only resolve ${tracks.length} songs; will retry on demand`);
-    },
-    (err) => console.warn('[daily] warm failed:', err.message)
-  );
+const MEDIA_DIR = path.join(__dirname, '..', 'data', 'daily');
+
+/** How far ahead of the reset tomorrow's set is settled and downloaded. */
+const WARM_AHEAD_MS = 60 * 60 * 1000;
+
+/** Waits between attempts at a day whose media is not all in yet. */
+const RESTOCK_WAIT_MS = [15000, 60000, 5 * 60000];
+
+const stocking = new Map(); // day -> Promise, kept once done so a repeat is free
+const pinnedByDay = new Map(); // day -> urls
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms).unref());
+const mediaFile = (day, url) => path.join(MEDIA_DIR, day,
+  crypto.createHash('sha1').update(url).digest('hex').slice(0, 20));
+
+/** Pin one file, from disk when we have it and from Apple when we do not.
+ *  @returns {Promise<boolean>} whether it is now pinned */
+async function stockOne(day, url) {
+  const file = mediaFile(day, url);
+  try {
+    pinBytes(url, fs.readFileSync(file));
+    return true;
+  } catch { /* not downloaded yet */ }
+  try {
+    const buf = await fetchBytes(url);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    // Written aside and renamed, so a crash mid-write never leaves a truncated
+    // clip that the next boot would happily serve.
+    fs.writeFileSync(`${file}.part`, buf);
+    fs.renameSync(`${file}.part`, file);
+    pinBytes(url, buf);
+    return true;
+  } catch (err) {
+    console.warn(`[daily] ${day}: could not download ${url.slice(0, 80)}: ${err.message}`);
+    return false;
+  }
+}
+
+/** @returns {Promise<boolean>} true once every file is pinned, false on giving up */
+async function stock(day) {
+  for (let attempt = 0; ; attempt++) {
+    // A future day is only settled once the day before it is: its candidates
+    // rest whatever that day froze, and settling early without it could hand
+    // out the same song two days running.
+    if (day > today() && !readFrozen(shiftDay(day, -1))) return false;
+
+    const tracks = await challenge(day).catch(() => []);
+    const urls = tracks.flatMap((t) => [t.previewUrl, t.artwork]).filter(Boolean);
+    pinnedByDay.set(day, urls);
+    const stocked = await Promise.all(urls.map((url) => stockOne(day, url)));
+    if (tracks.length >= DAILY_ROUNDS && stocked.every(Boolean)) {
+      console.log(`[daily] ${day} ready (${tracks.length} songs, media on disk)`);
+      return true;
+    }
+    if (day < today()) return false; // over before it was finished: nobody needs it now
+    const wait = RESTOCK_WAIT_MS[Math.min(attempt, RESTOCK_WAIT_MS.length - 1)];
+    console.warn(`[daily] ${day} not fully stocked (${stocked.filter(Boolean).length}/${urls.length} files); `
+      + `retrying in ${Math.round(wait / 1000)}s`);
+    await sleep(wait);
+  }
+}
+
+/** Drop every day older than yesterday, from memory and from disk. */
+function sweepMedia() {
+  const keep = shiftDay(today(), -1);
+  const kept = new Set();
+  for (const [day, urls] of pinnedByDay) if (day >= keep) urls.forEach((u) => kept.add(u));
+  for (const [day, urls] of pinnedByDay) {
+    if (day >= keep) continue;
+    unpinBytes(urls.filter((u) => !kept.has(u)));
+    pinnedByDay.delete(day);
+    stocking.delete(day);
+  }
+  let dirs = [];
+  try { dirs = fs.readdirSync(MEDIA_DIR); } catch { /* nothing downloaded yet */ }
+  for (const dir of dirs) {
+    if (isDayKey(dir) && dir < keep) fs.rmSync(path.join(MEDIA_DIR, dir), { recursive: true, force: true });
+  }
+}
+
+/**
+ * Settle a day's songs and stock its media, ahead of anybody asking.
+ *
+ * Called on boot and after each reset for today, an hour before each reset for
+ * tomorrow, and by every daily start as a backstop. Only the first call for a
+ * day does anything; the rest share its promise.
+ */
+function warm(day = today()) {
+  sweepMedia();
+  if (!stocking.has(day)) {
+    // Only a finished day stays in the map. One given up on is forgotten, so
+    // the next call -- the reset, or a player -- starts it again.
+    const job = stock(day)
+      .catch((err) => {
+        console.warn(`[daily] warm ${day} failed:`, err.message);
+        return false;
+      })
+      .then((done) => {
+        if (!done) stocking.delete(day);
+        return done;
+      });
+    stocking.set(day, job);
+  }
+  return stocking.get(day);
 }
 
 /* ------------------------------------------------------------------ runs */
@@ -472,6 +579,7 @@ module.exports = {
   DAILY_PACK,
   DAILY_POOL,
   RECENT_DAYS,
+  WARM_AHEAD_MS,
   today,
   nextReset,
   isDayKey,

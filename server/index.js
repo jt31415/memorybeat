@@ -9,7 +9,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 
 const { packSummaries, selectPacks, defaultSelection, registerImport } = require('./packs');
-const { urlForToken, fetchClip, resolveMany, searchHealth } = require('./itunes');
+const { urlForToken, fetchClip, fetchArt, resolveMany, searchHealth } = require('./itunes');
 const { createRoom, getRoom, rooms, MODE_CATALOG, DEFAULT_MODE } = require('./game');
 const { LEVELS, DEFAULT_DIFFICULTY } = require('./difficulty');
 const playlists = require('./playlists');
@@ -278,6 +278,10 @@ app.post('/api/daily/start', async (req, res) => {
     });
   }
 
+  // Normally a no-op -- the warm-up got there first. If it has not (a restart
+  // moments ago), this starts the download that every later player will share.
+  daily.warm(day);
+
   const room = createRoom(io, {
     solo: true,
     packIds: [daily.DAILY_PACK],
@@ -381,6 +385,31 @@ app.get('/a/:token', async (req, res) => {
     return res.end(buf.subarray(start, end + 1));
   }
 
+  res.setHeader('Content-Length', buf.length);
+  res.end(buf);
+});
+
+/**
+ * Cover proxy, for the same reason as the audio one plus another: Apple's image
+ * CDN stalls now and then, and a stalled cover fetched by the browser left the
+ * previous round's art on the disc. From here it comes out of memory -- the
+ * game prefetched it -- or, for the daily, out of the pinned copy.
+ */
+app.get('/art/:token', async (req, res) => {
+  const url = urlForToken(req.params.token, 'art');
+  if (!url) return res.status(404).end();
+
+  let buf;
+  try {
+    buf = await fetchArt(url);
+  } catch (err) {
+    console.warn('[art] fetch failed:', err.message);
+    return res.status(502).end();
+  }
+
+  res.setHeader('Content-Type', 'image/jpeg');
+  // A token is never reused for a different image, so the browser may keep it.
+  res.setHeader('Cache-Control', 'private, max-age=86400, immutable');
   res.setHeader('Content-Length', buf.length);
   res.end(buf);
 });
@@ -618,8 +647,8 @@ io.on('connection', (socket) => {
 });
 
 /**
- * Settle the day's songs before anybody asks for them, and again just after
- * each reset.
+ * Settle the day's songs and download their clips and covers before anybody
+ * asks for them, and again just after each reset.
  *
  * Purely a head start: the first player of the day would settle it themselves
  * (see daily.challenge), but that means wearing a cold iTunes lookup for five
@@ -629,8 +658,12 @@ io.on('connection', (socket) => {
 function scheduleDailyWarm() {
   if (!auth.configured()) return; // nobody can play it, so nothing to warm
   daily.warm();
-  const wait = Math.max(1000, daily.nextReset() - Date.now() + 5000);
-  setTimeout(scheduleDailyWarm, wait).unref();
+  const untilReset = daily.nextReset() - Date.now();
+  // Tomorrow's set too, ahead of time, so the reset finds its songs settled and
+  // their clips already on disk rather than starting from cold.
+  setTimeout(() => daily.warm(daily.shiftDay(daily.today(), 1)),
+    Math.max(1000, untilReset - daily.WARM_AHEAD_MS)).unref();
+  setTimeout(scheduleDailyWarm, Math.max(1000, untilReset + 5000)).unref();
 }
 
 server.listen(PORT, () => {

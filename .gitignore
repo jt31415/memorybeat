@@ -16,3 +16,6 @@ deploy.env
 # Built client (npm run build).
 client/dist/
 .claude/
+
+# The daily challenge's downloaded clips and covers (server/daily.js).
+data/daily/

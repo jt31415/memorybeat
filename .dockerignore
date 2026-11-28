@@ -14,3 +14,4 @@ README.md
 data/state.db
 data/state.db-*
 client/dist
+data/daily
