@@ -40,6 +40,12 @@ const PAGES = {
     description: 'You have been invited to a MemoryBeat room. Hear a clip, name '
       + 'the song before anyone else.',
     noindex: true
+  },
+  solo: {
+    title: 'Play solo — MemoryBeat',
+    description: 'Somebody shared their MemoryBeat settings with you: the same '
+      + 'songs, mode and rounds, ready to play on your own.',
+    noindex: true
   }
 };
 

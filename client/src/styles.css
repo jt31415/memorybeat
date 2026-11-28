@@ -575,11 +575,18 @@ input:disabled { opacity: 0.5; }
 .mode-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); }
 .mode-btn:disabled { opacity: 0.6; cursor: default; }
 .mode-btn-title { font-family: var(--display); font-weight: 900; font-size: 34px; line-height: 1; }
+.mode-btn-title, .mode-btn-title .busy-text { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.mode-btn-title svg { width: 0.7em; height: 0.7em; flex-shrink: 0; }
 .mode-btn-sub { margin-top: 5px; font-size: 14px; font-weight: 700; opacity: 0.75; }
 .mode-btn-sub .mono { font-size: 13px; }
 
 .friends { margin-top: 26px; display: flex; flex-direction: column; gap: 8px; }
-.friends-head { display: flex; align-items: baseline; justify-content: space-between; }
+.friends-head { display: flex; align-items: center; justify-content: space-between; }
+.friends-head h2 { display: inline-flex; align-items: center; gap: 8px; }
+.friends-head h2 svg { width: 18px; height: 18px; }
+.options-btn { display: inline-flex; padding: 4px; }
+.options-btn svg { width: 20px; height: 20px; transition: transform 0.3s var(--ease); }
+.options-btn[aria-expanded="true"] svg { transform: rotate(60deg); }
 .friends-panel {
   display: flex;
   align-items: center;
@@ -858,7 +865,7 @@ input:disabled { opacity: 0.5; }
 }
 .roster-player { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; }
 .roster-player.away { opacity: 0.4; }
-.roster-crown { position: absolute; top: -13px; width: 24px; height: 16px; color: var(--butter); z-index: 1; }
+.roster-crown { position: absolute; top: -15px; width: 22px; height: 22px; color: var(--butter); z-index: 1; }
 .roster-name {
   font-weight: 700;
   font-size: 14px;
@@ -1022,7 +1029,51 @@ input:disabled { opacity: 0.5; }
   gap: 20px;
   padding: 16px 0;
 }
-.settings-line { flex: 1; font-size: 16px; color: var(--soft); }
+.settings-line {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.setting {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--deck);
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.setting > svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--butter); }
+/* An icon on its own gets a round chip. */
+.setting:not(:has(.setting-text)) { width: 34px; padding: 0; justify-content: center; }
+.setting.hot { background: color-mix(in oklch, var(--rose) 18%, transparent); }
+.setting.hot > svg { color: var(--rose); }
+.diff-meter { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.diff-meter i { width: 3px; border-radius: 2px; background: var(--line); }
+.diff-meter i:nth-child(1) { height: 30%; }
+.diff-meter i:nth-child(2) { height: 47%; }
+.diff-meter i:nth-child(3) { height: 65%; }
+.diff-meter i:nth-child(4) { height: 82%; }
+.diff-meter i:nth-child(5) { height: 100%; }
+.diff-meter i.on { background: var(--butter); }
+.share-settings { flex-shrink: 0; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .start-btn { font-size: 30px; }
 .lobby-error { padding-bottom: 16px; }
 
@@ -1430,8 +1481,8 @@ input:disabled { opacity: 0.5; }
 .podium-block { transform-origin: bottom; animation: grow 0.6s var(--ease) backwards; animation-delay: var(--d); }
 .podium-col > .avatar, .podium-name { animation: drop 0.5s var(--ease) backwards; animation-delay: calc(var(--d) + 0.45s); }
 .podium-crown {
-  width: 44px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   color: var(--butter);
   transform: rotate(-8deg);
   animation: crown 0.7s var(--ease) backwards;

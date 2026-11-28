@@ -3,8 +3,14 @@
  * Music face (loaded, subset to just these characters, in index.html) rather
  * than drawn here -- a typeface's notes are engraved properly, and they take
  * the colour and size of whatever they sit in like any other text. The
- * interface icons are plain stroke SVG.
+ * interface icons are Lucide's.
  */
+
+import {
+  ArrowDown, CalendarDays, Check, Copy, Crown, Flame, Keyboard, LayoutGrid, Link, ListMusic, Lock,
+  Play, Plus, Repeat, Settings, Share, Shuffle, UserRound, UserRoundGroup, Users, Volume1, Volume2,
+  VolumeX, X
+} from 'lucide-react';
 
 const musicGlyph = (char) => function MusicGlyph({ className = '', style }) {
   return <span className={`music-glyph ${className}`} style={style} aria-hidden="true">{char}</span>;
@@ -45,75 +51,40 @@ export const CHOICE_MARKS = [
   { Glyph: Flat, name: 'flat', tone: 'rose' }
 ];
 
-const stroke = {
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': 'true'
+/* Interface icons come from Lucide (ISC licence, lucide.dev), drawn a touch
+   heavier than its default so they sit with the app's bold type. They are
+   aliased here under the app's own names, so a call site never has to know
+   which pack an icon came from. */
+const lucide = (Glyph, defaults = {}) => function AppIcon(p) {
+  return <Glyph strokeWidth={2.5} {...defaults} {...p} />;
 };
 
-export const PlayIcon = (p) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" {...p}><path d="M8 4.8v14.4l11.5-7.2z" fill="currentColor" /></svg>
-);
-export const PlusIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="3" {...stroke} {...p}><path d="M12 5v14M5 12h14" /></svg>
-);
-export const ArrowIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="3" {...stroke} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-);
-export const CheckIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="3.2" {...stroke} {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-);
-export const CrossIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="2.8" {...stroke} {...p}><path d="M7 7l10 10M17 7L7 17" /></svg>
-);
-export const CopyIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="2.4" {...stroke} {...p}>
-    <rect x="8" y="8" width="12" height="12" rx="3" />
-    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-  </svg>
-);
-export const ShareIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="2.6" {...stroke} {...p}>
-    <path d="M12 15V3M7 8l5-5 5 5" />
-    <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
-  </svg>
-);
-export const UpIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="3.2" {...stroke} {...p}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
-);
-export const DownIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="3.2" {...stroke} {...p}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-);
-export const KeyboardIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="2.4" {...stroke} {...p}>
-    <rect x="2.5" y="6" width="19" height="12" rx="3" />
-    <path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8" />
-  </svg>
-);
-export const GridIcon = (p) => (
-  <svg viewBox="0 0 24 24" strokeWidth="2.4" {...stroke} {...p}>
-    <rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" />
-    <rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" />
-  </svg>
-);
-export const CrownIcon = (p) => (
-  <svg viewBox="0 0 30 20" aria-hidden="true" {...p}><path d="M3 17L1 4l8 6 6-9 6 9 8-6-2 13z" fill="currentColor" /></svg>
-);
-export const FlameIcon = (p) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" {...p}>
-    <path d="M12 2c.8 3.4 6 6 6 12a6 6 0 0 1-12 0c0-3.2 1.7-5.2 3.2-6.6.2 2.2 1 3.6 2.6 4.3.7-3.5-.6-6.6.2-9.7z" fill="currentColor" />
-  </svg>
-);
+const solid = { fill: 'currentColor' };
 
+export const PlayIcon = lucide(Play, solid);
+export const PlusIcon = lucide(Plus, { strokeWidth: 3 });
+export const CheckIcon = lucide(Check, { strokeWidth: 3 });
+export const CrossIcon = lucide(X, { strokeWidth: 3 });
+export const CopyIcon = lucide(Copy);
+export const LinkIcon = lucide(Link);
+export const ShareIcon = lucide(Share);
+export const DownIcon = lucide(ArrowDown, { strokeWidth: 3 });
+export const KeyboardIcon = lucide(Keyboard);
+export const GridIcon = lucide(LayoutGrid);
+export const CrownIcon = lucide(Crown, solid);
+export const FlameIcon = lucide(Flame, solid);
+export const SongsIcon = lucide(ListMusic);
+export const RoundsIcon = lucide(Repeat);
+export const ShuffleIcon = lucide(Shuffle);
+export const PlayersIcon = lucide(Users);
+export const LockIcon = lucide(Lock);
+export const SettingsIcon = lucide(Settings);
+export const DailyIcon = lucide(CalendarDays);
+export const SoloIcon = lucide(UserRound);
+export const FriendsIcon = lucide(UserRoundGroup);
+
+const VOLUME = { off: VolumeX, high: Volume2 };
 export function VolumeIcon({ level, ...p }) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="2.2" {...stroke} {...p}>
-      <path d="M4 9h4l5-4v14l-5-4H4z" />
-      {level === 'off' && <path d="M17 9.5l5 5M22 9.5l-5 5" />}
-      {level !== 'off' && <path d="M16.5 8.5a5 5 0 0 1 0 7" />}
-      {level === 'high' && <path d="M19.2 5.8a9 9 0 0 1 0 12.4" />}
-    </svg>
-  );
+  const Glyph = VOLUME[level] || Volume1;
+  return <Glyph strokeWidth={2.2} {...p} />;
 }

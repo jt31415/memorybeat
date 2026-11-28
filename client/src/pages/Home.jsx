@@ -5,7 +5,7 @@ import { playerId, savedName, saveName, savePassword } from '../lib/storage.js';
 import { countdown, num, readCode } from '../lib/format.js';
 import { useDaily, useNow, signOut } from '../lib/useDaily.js';
 import { PLAYER_HUES } from '../lib/hues.js';
-import { DownIcon, PlusIcon } from '../components/glyphs.jsx';
+import { DailyIcon, DownIcon, FriendsIcon, PlusIcon, SettingsIcon, SoloIcon } from '../components/glyphs.jsx';
 // Shared with server/seo.js, which turns it into FAQPage structured data.
 import FAQ from '../../../shared/faq.json';
 
@@ -175,7 +175,7 @@ export default function Home() {
 
           <div className="home-modes">
             <a className="mode-btn tone-tangerine" href="/daily">
-              <span className="mode-btn-title">Daily challenge</span>
+              <span className="mode-btn-title"><DailyIcon />Daily challenge</span>
               <span className="mode-btn-sub">
                 {!data ? ' ' : !available ? 'Needs Discord sign-in'
                   : data.played ? `You scored ${num(data.played.score)} · #${data.played.rank}`
@@ -183,7 +183,7 @@ export default function Home() {
               </span>
             </a>
             <button type="button" className="mode-btn tone-butter" onClick={playSolo} disabled={busy === 'solo'}>
-              <span className="mode-btn-title"><BusyLabel busy={busy === 'solo'} label="Starting">Play solo</BusyLabel></span>
+              <span className="mode-btn-title"><BusyLabel busy={busy === 'solo'} label="Starting"><SoloIcon />Play solo</BusyLabel></span>
               <span className="mode-btn-sub">Beat your best score</span>
             </button>
           </div>
@@ -191,14 +191,16 @@ export default function Home() {
 
           <section className="friends" aria-labelledby="friends-label">
             <div className="friends-head">
-              <h2 id="friends-label" className="field-label">Play with friends</h2>
+              <h2 id="friends-label" className="field-label"><FriendsIcon />Play with friends</h2>
               <button
                 type="button"
-                className="link-btn"
+                className="link-btn options-btn"
+                aria-label="Room options"
+                title="Room options"
                 aria-expanded={options}
                 onClick={() => setOptions((o) => !o)}
               >
-                Room options
+                <SettingsIcon />
               </button>
             </div>
             <div className="friends-panel">

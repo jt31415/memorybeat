@@ -322,10 +322,11 @@ app.get('/api/room/:code', (req, res) => {
 });
 
 /**
- * The app's pages: the front door, the daily, and a shareable room link
- * (/r/ABCD). All three are the same single page, which reads the path itself;
+ * The app's pages: the front door, the daily, a shareable room link (/r/ABCD)
+ * and a shared solo game's settings (/solo?...). All four are the same single page, which reads the path itself;
  * the server only fills in each one's title and meta tags (see seo.js).
  */
+const PRIVATE_PAGES = new Set(['room', 'solo']);
 function sendClient(pageName) {
   return (req, res) => {
     let html;
@@ -334,14 +335,16 @@ function sendClient(pageName) {
     } catch {
       return res.status(503).type('text').send('The client has not been built. Run `npm run build`.');
     }
-    // Rooms come and go with their games, so keep them out of search results.
-    if (pageName === 'room') res.setHeader('X-Robots-Tag', 'noindex');
+    // Rooms come and go with their games, and a solo link only sets one up,
+    // so keep both out of search results.
+    if (PRIVATE_PAGES.has(pageName)) res.setHeader('X-Robots-Tag', 'noindex');
     res.type('html').send(html);
   };
 }
 app.get('/', sendClient('home'));
 app.get('/daily', sendClient('daily'));
 app.get('/r/:code', sendClient('room'));
+app.get('/solo', sendClient('solo'));
 
 /**
  * Audio proxy. The token is minted per round, so the client never learns the

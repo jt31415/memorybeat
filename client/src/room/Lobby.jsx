@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, BusyLabel } from '../components/common.jsx';
-import { CheckIcon, CopyIcon, CrownIcon, GridIcon, KeyboardIcon, Loader, PlayIcon } from '../components/glyphs.jsx';
+import {
+  CheckIcon, CopyIcon, CrownIcon, FlameIcon, GridIcon, KeyboardIcon, LinkIcon, Loader, LockIcon,
+  PlayIcon, PlayersIcon, RoundsIcon, ShuffleIcon, SongsIcon
+} from '../components/glyphs.jsx';
 import { copyText } from '../lib/share.js';
+import { soloLink } from '../lib/soloLink.js';
 import { num, plural } from '../lib/format.js';
 
 /*
@@ -68,7 +72,7 @@ export function modeLabel(modes, id) {
 }
 
 export default function Lobby({ session }) {
-  const { room, me, modes, loadingMessage, lobbyError, actions, code } = session;
+  const { room, me, modes, diffLevels, loadingMessage, lobbyError, actions, code } = session;
   if (!room) return <div className="lobby" />;
 
   const isHost = room.hostPid === me;
@@ -107,7 +111,8 @@ export default function Lobby({ session }) {
 
       {!isDaily && (
         <div className="lobby-foot">
-          <SettingsLine room={room} modes={modes} />
+          <SettingsLine room={room} modes={modes} levels={diffLevels} />
+          {room.solo && <ShareSettings room={room} />}
           {isHost && (
             <button type="button" className="btn btn-xl tone-tangerine start-btn" disabled={loading} onClick={actions.start}>
               <BusyLabel busy={loading} label="Loading songs">
@@ -123,13 +128,19 @@ export default function Lobby({ session }) {
   );
 }
 
-function CodeCard({ code }) {
+/** A "Copied!" that puts itself away again. */
+function useCopied() {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return undefined;
     const t = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(t);
   }, [copied]);
+  return [copied, setCopied];
+}
+
+function CodeCard({ code }) {
+  const [copied, setCopied] = useCopied();
 
   return (
     <div className="code-card">
@@ -395,7 +406,7 @@ function PlaylistImport({ imported, onImported }) {
     <div className="import">
       <div className="import-row">
         <label className="field">
-          <span>Deezer or Spotify link</span>
+          <span>Deezer playlist link</span>
           <input
             ref={inputRef}
             type="url"
@@ -687,15 +698,66 @@ function Rounds({ session }) {
   );
 }
 
-function SettingsLine({ room, modes }) {
-  const bits = [
-    modeLabel(modes, room.mode),
-    room.hardcore ? 'hardcore' : null,
-    room.packName,
-    plural(room.totalRounds, 'round'),
-    // Difficulty genuinely does not apply to an imported playlist.
-    room.equalWeight ? 'even weighting' : room.difficultyLabel,
-    ...(room.solo ? [] : [`${room.maxPlayers} max`, room.hasPassword ? 'password on' : null])
-  ].filter(Boolean);
-  return <p className="settings-line">{bits.join(' · ')}</p>;
+/**
+ * The game at a glance. The settings that read best as a picture are one: a
+ * flame for hardcore, a lock for a password, the difficulty as a little meter
+ * filled to its level. Each chip still says what it is on hover, and to a
+ * screen reader in full.
+ */
+function SettingsLine({ room, modes, levels }) {
+  const ModeIcon = MODE_ICON[room.mode] || KeyboardIcon;
+  const level = levels ? levels.findIndex((l) => room.difficulty <= l.upTo) : -1;
+  return (
+    <ul className="settings-line" aria-label="Game settings">
+      {room.hardcore && <Setting icon={<FlameIcon />} label="Hardcore: no hints" tone="hot" />}
+      <Setting icon={<ModeIcon />} label={`Mode: ${modeLabel(modes, room.mode)}`}>{modeLabel(modes, room.mode)}</Setting>
+      <Setting icon={<SongsIcon />} label={`Songs: ${room.packName}`}>{room.packName}</Setting>
+      <Setting icon={<RoundsIcon />} label={plural(room.totalRounds, 'round')}>{room.totalRounds}</Setting>
+      {/* Difficulty genuinely does not apply to an imported playlist. */}
+      {room.equalWeight
+        ? <Setting icon={<ShuffleIcon />} label="Every song equally likely">Even odds</Setting>
+        : (
+          <Setting
+            icon={level >= 0 && <DiffMeter level={level} of={levels.length} />}
+            label={`Difficulty: ${room.difficultyLabel}`}
+          >
+            {room.difficultyLabel}
+          </Setting>
+        )}
+      {!room.solo && <Setting icon={<PlayersIcon />} label={`Up to ${room.maxPlayers} players`}>{room.maxPlayers}</Setting>}
+      {!room.solo && room.hasPassword && <Setting icon={<LockIcon />} label="Password protected" />}
+    </ul>
+  );
+}
+
+/** One chip: an icon, maybe a word or a number, and the setting spelled out
+ *  in full for hover and for screen readers. */
+function Setting({ icon, label, tone = '', children }) {
+  return (
+    <li className={`setting ${tone}`} title={label}>
+      {icon}
+      {children != null && <span className="setting-text" aria-hidden="true">{children}</span>}
+      <span className="sr-only">{label}</span>
+    </li>
+  );
+}
+
+/** The logo's bars again, as many lit as the level is hard. */
+function DiffMeter({ level, of }) {
+  return (
+    <span className="diff-meter" aria-hidden="true">
+      {Array.from({ length: of }, (_, i) => <i key={i} className={i <= level ? 'on' : ''} />)}
+    </span>
+  );
+}
+
+/** Solo only: these settings, as a link that opens a fresh game of them. */
+function ShareSettings({ room }) {
+  const [copied, setCopied] = useCopied();
+  return (
+    <button type="button" className="btn-quiet share-settings" onClick={async () => setCopied(await copyText(soloLink(room)))}>
+      <LinkIcon width="18" height="18" />
+      {copied ? 'Link copied!' : 'Share these settings'}
+    </button>
+  );
 }
