@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { Wordmark, DiscordAvatar, Avatar, BusyLabel } from '../components/common.jsx';
+import { Wordmark, DiscordAvatar, BusyLabel } from '../components/common.jsx';
 import { playerId, savedName, saveName, savePassword } from '../lib/storage.js';
 import { countdown, num, readCode } from '../lib/format.js';
 import { useDaily, useNow, signOut } from '../lib/useDaily.js';
-import { PLAYER_HUES } from '../lib/hues.js';
 import { DailyIcon, DownIcon, FriendsIcon, PlusIcon, SettingsIcon, SoloIcon } from '../components/glyphs.jsx';
 // Shared with server/seo.js, which turns it into FAQPage structured data.
 import FAQ from '../../../shared/faq.json';
@@ -258,9 +257,7 @@ export default function Home() {
                 {today.slice(0, 5).map((entry, i) => (
                   <li key={entry.id} className={data.user && entry.id === data.user.id ? 'me' : ''}>
                     <span className={`rank rank-${i + 1}`}>{i + 1}</span>
-                    {entry.avatar
-                      ? <DiscordAvatar src={entry.avatar} size={24} />
-                      : <Avatar name={entry.name} color={PLAYER_HUES[i]} size={24} label={false} />}
+                    <DiscordAvatar src={entry.avatar} size={24} />
                     <span className="who">{entry.name}</span>
                     <span className="score">{num(entry.score)}</span>
                   </li>

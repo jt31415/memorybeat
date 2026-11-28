@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { initial } from '../lib/format.js';
-import { LogoBars, Loader } from './glyphs.jsx';
+import { LogoBars, Loader, SoloIcon } from './glyphs.jsx';
 
 /** A button's label that gives way to the loader while it works. The label
  *  stays in place, invisible, so the button keeps its size. */
@@ -38,8 +39,19 @@ export function Avatar({ name, color, size = 30, ring = false, label = true, cla
   );
 }
 
-/** The Discord avatar the server sends, or a plain dot where there is none. */
+/** The Discord avatar the server sends, or a blank profile where there is
+ *  none or it will not load. */
 export function DiscordAvatar({ src, size = 32 }) {
-  if (!src) return <span className="avatar discord" style={{ '--size': `${size}px` }} aria-hidden="true" />;
-  return <img className="avatar-img" src={src} alt="" width={size} height={size} loading="lazy" />;
+  const [broken, setBroken] = useState(null);
+  if (!src || broken === src) {
+    return (
+      <span className="avatar avatar-blank" style={{ '--size': `${size}px` }} aria-hidden="true">
+        <SoloIcon />
+      </span>
+    );
+  }
+  return (
+    <img className="avatar-img" src={src} alt="" width={size} height={size} loading="lazy"
+      onError={() => setBroken(src)} />
+  );
 }

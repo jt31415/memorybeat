@@ -325,7 +325,8 @@ input:disabled { opacity: 0.5; }
   line-height: 1;
 }
 .avatar.ring { box-shadow: 0 0 0 4px var(--ink), 0 0 0 7px var(--hue); }
-.avatar.discord { background: var(--discord); }
+.avatar-blank { background: var(--raise); color: var(--muted); }
+.avatar-blank svg { width: 58%; height: 58%; }
 .avatar-img { border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--raise); }
 
 .stack { display: inline-flex; }
