@@ -203,7 +203,7 @@ function DailyAction({ data, view, setView, starting, onStart }) {
       <div className="card">
         <p className="card-lead">
           The daily has one run per person and a global leaderboard, so it needs to know who you are.
-          Signing in shares your Discord name and avatar — nothing else.
+          Signing in shares your Discord name and avatar, nothing else.
         </p>
         <a className="btn btn-lg btn-discord btn-block" href={`/auth/discord?returnTo=${encodeURIComponent('/daily')}`}>
           Sign in with Discord
@@ -260,8 +260,7 @@ function DailyAction({ data, view, setView, starting, onStart }) {
       <div className="card">
         {tabs}
         <p className="card-lead">
-          You've got a run in progress and the clock is still going. Jump back in now — leave it
-          and it's filed with the rounds you've played.
+          You've got a run in progress and the clock is still going. Jump back in now.
         </p>
         <a className="btn btn-lg tone-tangerine btn-block" href={`/r/${data.resume}`}>Resume run</a>
       </div>
@@ -272,7 +271,7 @@ function DailyAction({ data, view, setView, starting, onStart }) {
     <div className="card">
       {tabs}
       <p className="card-lead">
-        Type the title before the clip runs out. One run a day, no restarts — once you press play,
+        Type the title before the clip runs out. One run a day, no restarts. Once you press play,
         finishing or leaving locks your score in.
       </p>
       <button type="button" className="btn btn-xl tone-tangerine btn-block" onClick={onStart} disabled={starting}>
@@ -358,7 +357,7 @@ function ShareButton({ day, result }) {
     <button
       type="button"
       className="btn btn-lg tone-cream btn-block"
-      onClick={async () => setLabel((await copyText(shareText(day, result))) ? 'Copied!' : "Couldn't copy — try again")}
+      onClick={async () => setLabel((await copyText(shareText(day, result))) ? 'Copied!' : "Couldn't copy, try again")}
     >
       <ShareIcon width="20" height="20" />
       {label}

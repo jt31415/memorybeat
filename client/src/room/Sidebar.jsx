@@ -138,7 +138,7 @@ function KickBar({ session, asking, setAsking }) {
   if (vote) {
     const left = Math.max(0, Math.ceil((vote.endsAt - now) / 1000));
     const line = vote.targetPid === me
-      ? `The room is voting on removing you — ${left}s`
+      ? `The room is voting on removing you - ${left}s`
       : `Remove ${vote.targetName}? ${vote.yes} of ${vote.needed} · ${left}s`;
     const canVote = vote.targetPid !== me && !vote.voted.includes(me);
     return (

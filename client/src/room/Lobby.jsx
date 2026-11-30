@@ -246,8 +246,8 @@ function sourceNoteFor(state, me, isHost) {
   const waiting = (state.picks || []).length - picked;
   if (!mySelection(state, me).length) {
     return isHost
-      ? 'Mix is on — pick your own songs, and so can everybody else.'
-      : 'Mix is on — pick the songs you want in the game.';
+      ? 'Mix is on, pick your own songs.'
+      : 'Mix is on, pick the songs you want in the game.';
   }
   return `Mixing ${plural(picked, 'selection')}, sampled in equal turns`
     + `${waiting ? ` · waiting on ${waiting} more` : ''}.`;
@@ -651,11 +651,11 @@ const describeLength = (rounds, paceMs) => `about ${Math.max(1, Math.round((roun
 function roundsWarning(state, cfg) {
   const pool = state.packCount || 0;
   if (pool && cfg.value > pool) {
-    return `Only ${num(pool)} songs to draw from — a game can run ${plural(pool, 'round')} at most.`;
+    return `Only ${num(pool)} songs to draw from, so a game can run ${plural(pool, 'round')} at most.`;
   }
   const short = cfg.shortfall;
   if (short) {
-    return `Last game managed ${short.got} of ${short.asked} rounds — previews for the `
+    return `Last game got ${short.got} of ${short.asked} rounds, meaning previews for the `
       + 'rest could not be found in time. Try again, or pick a broader pool.';
   }
   return '';

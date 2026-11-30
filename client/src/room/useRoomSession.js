@@ -44,7 +44,7 @@ export function useRoomSession(code) {
     phase: 'checking',     // 'checking' | 'open' | 'hidden'
     daily: false,
     title: `Join room ${code}`,
-    sub: savedName() ? 'Everything is set — one tap lets the browser play audio.' : "Pick a name and you're in.",
+    sub: "Enter your name and join the room",
     needPassword: !!savedPassword(code),
     error: '',
     busy: false
@@ -366,7 +366,7 @@ export function useRoomSession(code) {
 
       setClock({ timer: '--', urgent: false, glyph: false, label: `Round ${data.index + 1} of ${data.total}` });
       setCaption(data.rejoin ? 'round in progress' : 'get ready');
-      setStatus(data.rejoin ? 'You joined mid-round — sit this one out.' : '');
+      setStatus(data.rejoin ? 'You joined mid-round, waiting until next round.' : '');
       const viz = vizRef.current;
       if (viz) {
         viz.setIdle();
@@ -444,7 +444,7 @@ export function useRoomSession(code) {
       if (!correct) {
         // Only multiple choice can be wrong and final; a typed miss is just chat.
         patchRound({ wrong: true });
-        setStatus('Locked in — that was not it.', 'bad');
+        setStatus("Locked in — that wasn't it", 'bad');
         return;
       }
       const r = roundRef.current;
@@ -523,7 +523,7 @@ export function useRoomSession(code) {
       const state = roomRef.current;
       const mine = results.find((x) => x.pid === meRef.current);
       const got = results.filter((x) => x.correct).length;
-      if (mine && mine.correct) setStatus(`Correct — +${mine.points} points`, 'good');
+      if (mine && mine.correct) setStatus(`Correct (+${mine.points} points)`, 'good');
       else if (state && state.solo) setStatus("Didn't get that one.", 'bad');
       else setStatus(`${got} of ${results.length} got it.`, got ? '' : 'bad');
 
@@ -629,7 +629,7 @@ export function useRoomSession(code) {
             phase: 'open',
             daily: true,
             title: 'Daily challenge',
-            sub: 'Five songs, thirty seconds each. Tap to start — the clock begins as soon as the first clip loads.'
+            sub: 'Five songs, 30 seconds each. The clock begins as soon as you start.'
           }));
           return;
         }

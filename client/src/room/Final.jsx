@@ -330,7 +330,7 @@ function ShareButton({ day, result }) {
     <button
       type="button"
       className="btn btn-xl tone-cream grow"
-      onClick={async () => setLabel((await copyText(shareText(day, result))) ? 'Copied!' : "Couldn't copy — try again")}
+      onClick={async () => setLabel((await copyText(shareText(day, result))) ? 'Copied!' : "Couldn't copy, try again")}
     >
       <ShareIcon width="20" height="20" />
       {label}

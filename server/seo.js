@@ -24,25 +24,25 @@ const SITE_NAME = 'MemoryBeat';
 const PAGES = {
   home: {
     path: '/',
-    title: 'MemoryBeat — Name That Song, Multiplayer Music Quiz',
+    title: 'MemoryBeat | Name That Song, Multiplayer Music Quiz',
     description: 'A free multiplayer name-that-tune game. Hear a 30-second clip and '
       + 'type the song title before your friends do. Play solo, create a room and '
       + 'share the link, or take on the daily challenge.'
   },
   daily: {
     path: '/daily',
-    title: 'Daily Song Challenge — MemoryBeat',
+    title: 'Daily Song Challenge | MemoryBeat',
     description: 'Five songs, the same five for everyone, once a day. Name each '
       + 'track from a short clip as fast as you can and climb the global leaderboard.'
   },
   room: {
-    title: 'Join a game — MemoryBeat',
+    title: 'Join a game | MemoryBeat',
     description: 'You have been invited to a MemoryBeat room. Hear a clip, name '
       + 'the song before anyone else.',
     noindex: true
   },
   solo: {
-    title: 'Play solo — MemoryBeat',
+    title: 'Play solo | MemoryBeat',
     description: 'Somebody shared their MemoryBeat settings with you: the same '
       + 'songs, mode and rounds, ready to play on your own.',
     noindex: true

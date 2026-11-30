@@ -49,11 +49,11 @@ const DEFAULT_DIFFICULTY = 25;
  * /api/difficulty rather than keeping its own copy.
  */
 const LEVELS = [
-  { upTo: 12, name: 'Chart toppers', blurb: 'wall-to-wall hits' },
-  { upTo: 37, name: 'Easy', blurb: 'big, familiar songs' },
+  { upTo: 12, name: 'Chart toppers', blurb: 'everyone\'s heard these' },
+  { upTo: 37, name: 'Easy', blurb: 'familiar songs' },
   { upTo: 62, name: 'Balanced', blurb: 'a bit of everything' },
   { upTo: 87, name: 'Tricky', blurb: 'past the obvious hits' },
-  { upTo: 100, name: 'Deep cuts', blurb: "the pack's long tail" }
+  { upTo: 100, name: 'Deep cuts', blurb: "pretty niche ones" }
 ];
 
 /**

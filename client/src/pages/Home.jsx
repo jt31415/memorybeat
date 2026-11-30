@@ -155,7 +155,7 @@ export default function Home() {
 
         <main className="home-main">
           <h1 className="home-title"><Wordmark href={null} bars={5} className="live" /></h1>
-          <p className="home-tagline">Hear a clip. Name the song before anyone else.</p>
+          <p className="home-tagline">Name the song as fast as possible</p>
 
           <div className="field home-name">
             <label htmlFor="nick">Your name</label>
@@ -264,7 +264,7 @@ export default function Home() {
                 ))}
               </ol>
             ) : (
-              <p className="hint">Nobody has finished today's challenge yet. Be first.</p>
+              <p className="hint">Nobody has finished today's challenge yet. Be the first one.</p>
             )}
             <a className="link" href="/daily">See the full board</a>
           </aside>

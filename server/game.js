@@ -99,13 +99,13 @@ const MODE_CATALOG = [
     id: 'classic',
     label: 'Type it',
     blurb: 'Name the song in the chat',
-    hint: 'First to type the title wins the round'
+    hint: 'Type the song name in chat'
   },
   {
     id: 'choice',
     label: 'Multiple choice',
     blurb: 'Pick the song out of four',
-    hint: 'One guess each — the wrong card costs you the round'
+    hint: 'One guess per round'
   }
 ];
 
@@ -800,7 +800,7 @@ class Room {
     // correct one is swallowed the same way it is in a typing round.
     if (live && this.mode === 'choice') {
       if (judge(clean, this.round.track) === 'correct') {
-        this.toPlayer(pid, 'chat:nudge', { text: 'No spoilers — pick the card.' });
+        this.toPlayer(pid, 'chat:nudge', { text: 'Hey, no spoilers.' });
         return;
       }
       return this.say(player, clean, false);
@@ -833,7 +833,7 @@ class Room {
       this.toPlayer(pid, 'chat:nudge', { text: `"${clean}" is close!` });
     } else if (verdict === 'artist' && !this.hardcore) {
       // Confirming the artist is a hint in all but name, so hardcore keeps quiet.
-      this.toPlayer(pid, 'chat:nudge', { text: "That's the artist — now name the song." });
+      this.toPlayer(pid, 'chat:nudge', { text: "That's the artist, now name the song." });
     }
   }
 
@@ -1030,8 +1030,8 @@ class Room {
     }
     this.recomputePack();
     this.system('mix', next
-      ? 'Mix is on — everyone picks their own songs and all of them get played.'
-      : `Mix is off — the room plays ${this.pack ? this.pack.name : 'the host\'s selection'}.`,
+      ? 'Mix is on, everyone picks their own songs.'
+      : `Mix is off, the room is playing ${this.pack ? this.pack.name : 'the host\'s selection'}.`,
     { mix: next });
     this.syncState();
   }
@@ -1058,7 +1058,7 @@ class Room {
     // Only announce a move that crosses into a different band -- the slider is
     // continuous and a nudge from 40 to 45 is not worth a line of chat.
     if (level.name !== before) {
-      this.system('difficulty', `Difficulty is now ${level.name} — ${level.blurb}.`, {
+      this.system('difficulty', `Difficulty is now ${level.name}.`, {
         difficulty: next,
         difficultyLabel: level.name
       });
@@ -1136,8 +1136,8 @@ class Room {
 
     this.hardcore = next;
     this.system('hardcore', next
-      ? 'Hardcore is on — no artist, no letters, just the clip.'
-      : 'Hardcore is off — hints are back.', { hardcore: next });
+      ? 'Hardcore is on, no hints.'
+      : 'Hardcore is off, hints are back.', { hardcore: next });
     this.syncState();
   }
 
