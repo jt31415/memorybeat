@@ -3,6 +3,8 @@
 A multiplayer name-that-song game. A 30-second clip plays and you type the title
 before anyone else — the faster you are, the more points you get.
 
+**Play it at [beat.jt314.dev](https://beat.jt314.dev).**
+
 - **Solo** — play on your own, and share a link to your settings.
 - **Multiplayer** — create a room, share the four-letter code, and play together.
 - **Daily challenge** — the same five songs for everyone, once a day, with
